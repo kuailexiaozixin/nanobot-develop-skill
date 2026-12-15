@@ -18,7 +18,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2/ultra64
 SolidCompression=yes
-OutputDir=..\..\packaging\installer   ; 相对本 iss -> 仓库 packaging/installer
+; 输出目录由 workflow 的 --output-dir 指定, 不写死(本机实测 .iss 内 OutputDir 静默失效)
 OutputBaseFilename=nanobot-0.5.1-setup
 DisableProgramGroupPage=yes
 WizardStyle=modern

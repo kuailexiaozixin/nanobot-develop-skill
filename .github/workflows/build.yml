@@ -96,7 +96,9 @@ jobs:
       - name: Inno Setup compile
         shell: pwsh
         run: |
-          & "${{ steps.iscc.outputs.iscc }}" -qp packaging/nanobot.iss
+          New-Item -ItemType Directory -Force -Path packaging/installer | Out-Null
+          # CLI 覆盖输出目录(比 .iss 里的 OutputDir 更可靠, 本机实测)
+          & "${{ steps.iscc.outputs.iscc }}" -qp "packaging/nanobot.iss" --output-dir="packaging/installer"
 
       - name: Smoke test (double-click equivalent)
         shell: pwsh
