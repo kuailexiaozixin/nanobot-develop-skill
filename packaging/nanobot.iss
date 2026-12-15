@@ -29,8 +29,9 @@ WizardStyle=modern
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "桌面快捷方式"; Flags: checkedonce
-Name: "startmenulink"; Description: "开始菜单快捷方式"; Flags: checkedonce
+; 与安装器语言文件(Default.isl 英语)保持一致; CJK 描述在英文布局下会致复选框后换行
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: checkedonce
+Name: "startmenulink"; Description: "Create a Start Menu shortcut"; GroupDescription: "Additional shortcuts:"; Flags: checkedonce
 
 [Files]
 Source: "{SOURCE_DIR}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
