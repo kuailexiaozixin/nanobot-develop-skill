@@ -31,9 +31,15 @@ jobs:
           python-version: '3.13'
           check-latest: true
 
-      - name: Install Inno Setup 7
-        run: choco install innosetup --version 7.x --yes --no-progress
+      - name: Install Inno Setup 7 (exact version, wildcards rejected)
         shell: powershell
+        run: |
+          # choco 的 --version 只接受精确版本号(不吃 7.x 这类范围); 先查当前最新版本再装
+          $ver = (choco search innosetup --exact --limit-output --order-by-popularity).Split('|')[1]
+          if (-not $ver) { throw 'could not resolve innosetup version from choco' }
+          Write-Host "installing innosetup $ver"
+          choco install innosetup --version $ver --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco install failed ($LASTEXITCODE)" }
 
       - name: Clone upstream nanobot (latest main, no TUI binary)
         shell: pwsh
