@@ -1,0 +1,115 @@
+name: build-installer
+
+"on":
+  schedule:
+    - cron: '0 18 * * *'          # 每天 UTC 18:00 (北京 02:00)
+  workflow_dispatch:              # 手动触发
+  push:
+    branches: [main]
+    paths: ['.github/workflows/**', 'packaging/**', 'scripts/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-installer
+  cancel-in-progress: false       # 构建不取消
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          check-latest: true
+
+      - name: Install Inno Setup 7
+        run: choco install innosetup --yes --no-progress
+        shell: powershell
+
+      - name: Clone upstream nanobot (latest main, no TUI binary)
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/HKUDS/nanobot.git upstream
+          # 顺手删 tui/(源码 TS 源,不参与构建;原生二进制只在 wheel,源码树本来没有)
+          if (Test-Path upstream/tui) { Remove-Item -Recurse -Force upstream/tui }
+          if (Test-Path upstream/tests) { Remove-Item -Recurse -Force upstream/tests }
+          if (Test-Path upstream/images) { Remove-Item -Recurse -Force upstream/images }
+
+      - name: Resolve WebUI dist from PyPI wheel (no Bun needed)
+        shell: pwsh
+        run: |
+          # 源码树 nanobot/web/dist 是 gitignored 空目录；官方 wheel 含预构建前端(22MB)
+          # 解包 zip 单取该子目录，省掉 Bun(~90MB)+前端依赖(几百 MB)
+          python scripts/fetch_dist.py --out upstream/nanobot/web/dist
+
+      - name: Install nanobot deps + PyInstaller (skip WebUI build hook)
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          # 非 editable 安装,触发 hatch_build.py 钩子；用 SKIP 跳过前端构建(dist 已就位)
+          $env:NANOBOT_SKIP_WEBUI_BUILD = "1"
+          python -m pip install ./upstream
+          python -m pip install pyinstaller==6.22.3
+
+      - name: Generate entry shim + version stamp
+        shell: pwsh
+        run: |
+          # 入口 shim(端口回退 + os.startfile 浏览器兜底 + 闪退日志)已随本仓库提供
+          Copy-Item packaging/entry_nanobot.py upstream/entry_nanobot.py -Force
+          # 用日期戳标记版本,让产物能区分"是哪天的最新"
+          $stamp = Get-Date -Format "0.5.yyyyMMdd"
+          (Get-Content packaging/version_info.txt) -replace '0\.5\.0', $stamp | Set-Content packaging/version_info.txt -Encoding utf8
+          (Get-Content packaging/nanobot.iss) -replace '0\.5\.0', $stamp | Set-Content packaging/nanobot.iss -Encoding utf8
+
+      - name: PyInstaller onedir build
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging/Nanobot.spec
+
+      - name: Inno Setup compile
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 7\ISCC.exe" -qp packaging/nanobot.iss
+
+      - name: Smoke test (double-click equivalent)
+        shell: pwsh
+        run: |
+          $exe = "dist\Nanobot\Nanobot.exe"
+          if (-not (Test-Path $exe)) { throw "EXE not produced" }
+          $proc = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+          $ready = $false
+          for ($i = 0; $i -lt 25; $i++) {
+            Start-Sleep -Seconds 2
+            try {
+              $r = Invoke-WebRequest -Uri "http://127.0.0.1:8766/" -TimeoutSec 2 -UseBasicParsing -ErrorAction Stop
+              if ($r.StatusCode -eq 200) { $ready = $true; break }
+            } catch {}
+          }
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          if (-not $ready) { throw "WebUI did not become ready on fallback port" }
+          Write-Host "smoke OK: fallback port 8766 -> HTTP 200"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nanobot-installer-${{ github.run_number }}
+          path: packaging/installer/*.exe
+          retention-days: 7
+
+      - name: Publish nightly pre-release (only on schedule/manual)
+        if: github.event_name != 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly-${{ github.run_number }}
+          name: Nightly installer (${{ github.run_number }})
+          body: "Built from HKUDS/nanobot main at ${{ github.sha }}. WebUI-only, no TUI. Includes port-fallback + browser shim."
+          files: packaging/installer/*.exe
+          prerelease: true
