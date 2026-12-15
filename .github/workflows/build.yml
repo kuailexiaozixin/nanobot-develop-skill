@@ -71,10 +71,21 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging/Nanobot.spec
 
+      - name: Locate ISCC (choco may install to x64 or x86 path)
+        id: iscc
+        shell: pwsh
+        run: |
+          $cand = @("C:\Program Files\Inno Setup 7\ISCC.exe",
+                     "C:\Program Files (x86)\Inno Setup 7\ISCC.exe")
+          $found = $cand | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $found) { throw "ISCC.exe not found: $($cand -join '; ')" }
+          Write-Host "ISCC: $found"
+          "iscc=$found" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - name: Inno Setup compile
         shell: pwsh
         run: |
-          & "C:\Program Files (x86)\Inno Setup 7\ISCC.exe" -qp packaging/nanobot.iss
+          & "${{ steps.iscc.outputs.iscc }}" -qp packaging/nanobot.iss
 
       - name: Smoke test (double-click equivalent)
         shell: pwsh
