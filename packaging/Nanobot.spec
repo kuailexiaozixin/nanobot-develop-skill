@@ -21,7 +21,8 @@ import os
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
+# PyInstaller exec()s the spec without __file__; SPECPATH is provided by the builder
+_HERE = SPECPATH
 ENTRY = os.path.join(_HERE, "entry_nanobot.py")
 SRC = os.path.abspath(os.path.join(_HERE, "..", "upstream"))
 ICON = os.path.join(_HERE, "nanobot.ico")
