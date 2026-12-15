@@ -75,10 +75,13 @@ jobs:
         id: iscc
         shell: pwsh
         run: |
-          $cand = @("C:\Program Files\Inno Setup 7\ISCC.exe",
-                     "C:\Program Files (x86)\Inno Setup 7\ISCC.exe")
-          $found = $cand | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $found) { throw "ISCC.exe not found: $($cand -join '; ')" }
+          # choco 的 Inno 可能装在 Chocolatey 自带的 ProgramData 下; 先在常见根找, 再退全局搜
+          $roots = @('C:\Program Files', 'C:\Program Files (x86)', $env:ProgramData, $env:ALLUSERSPROFILE)
+          $found = $roots |
+            ForEach-Object { Get-ChildItem -Path $_ -Filter 'ISCC.exe' -Recurse -ErrorAction SilentlyContinue |
+                             Where-Object { $_.FullName -like '*Inno Setup*' } } |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $found) { throw 'ISCC.exe not found under any known root' }
           Write-Host "ISCC: $found"
           "iscc=$found" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
