@@ -60,15 +60,11 @@ jobs:
           python -m pip install ./upstream
           python -m pip install pyinstaller==6.22.3
 
-      - name: Generate entry shim + version stamp
+      - name: Stage entry shim + stamp build date
         shell: pwsh
         run: |
-          # 入口 shim(端口回退 + os.startfile 浏览器兜底 + 闪退日志)已随本仓库提供
+          # 入口 shim(端口回退 + os.startfile 浏览器兜底 + 闪退日志)随本仓库提供,拷进源码树供 spec 引用
           Copy-Item packaging/entry_nanobot.py upstream/entry_nanobot.py -Force
-          # 用日期戳标记版本,让产物能区分"是哪天的最新"
-          $stamp = Get-Date -Format "0.5.yyyyMMdd"
-          (Get-Content packaging/version_info.txt) -replace '0\.5\.0', $stamp | Set-Content packaging/version_info.txt -Encoding utf8
-          (Get-Content packaging/nanobot.iss) -replace '0\.5\.0', $stamp | Set-Content packaging/nanobot.iss -Encoding utf8
 
       - name: PyInstaller onedir build
         shell: pwsh

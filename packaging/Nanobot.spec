@@ -1,30 +1,31 @@
 # -*- coding: utf-8 -*-
-"""nanobot WebUI onedir build spec (no TUI).
+"""nanobot WebUI onedir build spec (no TUI) - CI variant.
 
-Collection strategy — use the canonical helper functions and pass their
-results explicitly:
-- ``collect_data_files('nanobot')``: web dist (22MB), skills, templates,
-  channel webui assets, locales — everything non-.py under the nanobot
-  package.
-- ``collect_submodules('nanobot')``: every .py module (channels loaded by
-  string name, agent tools, providers lazy-imported in factories).
-- Filter out test modules (pytest is not installed in the build venv, so
-  importing them would only add noise).
-- ``_editable_impl_nanobot_ai`` (the venv's editable finder hook) excluded:
-  it is build-time only and would reference the source checkout path at
-  runtime.
+All paths resolve relative to this .spec file so the same spec works on
+GitHub runners and locally:
+- entry shim:  packaging/entry_nanobot.py   (this repo)
+- nanobot src: upstream/                    (cloned by the workflow)
+- icon:        packaging/nanobot.ico       (this repo)
+- version:     packaging/version_info.txt  (CI stamps build date)
 
-Note on PyInstaller 6.22.3: ``Analysis`` does NOT accept
-``collect_data=``/``collect_submodules=`` kwargs (they land in ``**_kwargs``
-and are silently ignored). The correct, always-working pattern is the one
-below: call the helpers and pass results into ``datas=``/``hiddenimports=``.
+Collection strategy - canonical helpers, explicit params:
+- collect_data_files('nanobot'): web dist, skills, templates, channel webui assets, locales
+- collect_submodules('nanobot'): every .py module (channels are loaded by string
+  name, providers lazy-imported in factories)
+- module_collection_mode={"nanobot": "pyz+py"}: nanobot discovers channels via
+  importlib.resources.files(...).is_file() - pure PYZ hides them, channels silently vanish.
+- NOTE on PyInstaller 6.22.3: Analysis() has NO collect_data/collect_submodules
+  kwargs (they land in **_kwargs and are silently ignored); call the helpers instead.
 """
 import os
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
-SRC = r"D:\Apps\nanobot"
-PACKAGING = os.path.join(SRC, "packaging")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+ENTRY = os.path.join(_HERE, "entry_nanobot.py")
+SRC = os.path.abspath(os.path.join(_HERE, "..", "upstream"))
+ICON = os.path.join(_HERE, "nanobot.ico")
+VERSION_FILE = os.path.join(_HERE, "version_info.txt")
 
 _hidden = [
     m
@@ -33,17 +34,12 @@ _hidden = [
 ]
 
 a = Analysis(
-    [os.path.join(PACKAGING, "entry_nanobot.py")],
-    pathex=[os.path.join(SRC, "source")],
-    datas=collect_data_files("nanobot"),
+    [ENTRY],
+    pathex=[SRC],
     hiddenimports=_hidden,
+    datas=collect_data_files("nanobot"),
     excludes=["unittest", "pydoc", "_editable_impl_nanobot_ai"],
     noarchive=False,
-    # nanobot discovers channels via importlib.resources.files(...).is_file()
-    # checks on real .py files (channels/plugin.py has_channel_package).
-    # Pure-PYZ (noarchive=False) hides those from the filesystem, so channels
-    # silently vanish ("No channels enabled") in the frozen app. pyz+py keeps
-    # loose .py files under _internal/nanobot/ alongside the PYZ cache.
     module_collection_mode={"nanobot": "pyz+py"},
 )
 pyz = PYZ(a.pure, a.zipped_data)
@@ -56,15 +52,7 @@ exe = EXE(
     strip=False,
     upx=False,
     console=True,
-    icon=os.path.join(SRC, "nanobot.ico"),
-    version=os.path.join(PACKAGING, "version_info.txt"),
+    icon=ICON,
+    version=VERSION_FILE,
 )
-coll = COLLECT(
-    exe,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
-    strip=False,
-    upx=False,
-    name="Nanobot",
-)
+coll = COLLECT(exe, a.binaries, a.zipfiles, a.datas, strip=False, upx=False, name="Nanobot")

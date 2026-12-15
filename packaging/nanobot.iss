@@ -18,7 +18,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2/ultra64
 SolidCompression=yes
-OutputDir=installer
+OutputDir=..\..\installer
 OutputBaseFilename=nanobot-0.5.1-setup
 DisableProgramGroupPage=yes
 WizardStyle=modern
@@ -27,11 +27,11 @@ WizardStyle=modern
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "快捷方式:"; Flags: checkedonce
-Name: "startmenulink"; Description: "创建开始菜单快捷方式"; GroupDescription: "快捷方式:"; Flags: checkedonce
+Name: "desktopicon"; Description: "桌面快捷方式"; Flags: checkedonce
+Name: "startmenulink"; Description: "开始菜单快捷方式"; Flags: checkedonce
 
 [Files]
-Source: "dist\Nanobot\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\Nanobot\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autodesktop}\nanobot WebUI"; Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Tasks: desktopicon
