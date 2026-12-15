@@ -97,8 +97,15 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path packaging/installer | Out-Null
-          # CLI 覆盖输出目录(比 .iss 里的 OutputDir 更可靠, 本机实测)
-          & "${{ steps.iscc.outputs.iscc }}" -qp "packaging/nanobot.iss" --output-dir="packaging/installer"
+          # .iss 内相对 OutputDir 在 Inno 7 上被静默忽略; 替换为绝对路径再编译
+          $iss = "packaging/nanobot.iss"
+          $outDir = (Resolve-Path "packaging/installer").Path
+          $content = Get-Content $iss -Raw -Encoding utf8
+          $content = $content.Replace("{OUTPUT_DIR}", $outDir)
+          $tmp = Join-Path $env:RUNNER_TEMP "nanobot-build.iss"
+          $content | Set-Content $tmp -Encoding utf8 -NoNewline
+          & "${{ steps.iscc.outputs.iscc }}" -qp "$tmp"
+          if (-not (Test-Path "packaging/installer/*.exe")) { throw "ISCC produced no installer in $outDir" }
 
       - name: Smoke test (double-click equivalent)
         shell: pwsh
