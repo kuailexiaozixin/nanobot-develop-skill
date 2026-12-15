@@ -24,7 +24,9 @@ DisableProgramGroupPage=yes
 WizardStyle=modern
 
 [Languages]
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+; 用安装器自带的英语默认(任何 Inno 版本必有 Default.isl, 不会断);
+; 要中文界面: 打开 ISPP define LANGUAGE_CHINESE 或按需改路径
+Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "桌面快捷方式"; Flags: checkedonce

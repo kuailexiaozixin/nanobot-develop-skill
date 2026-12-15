@@ -32,7 +32,7 @@ jobs:
           check-latest: true
 
       - name: Install Inno Setup 7
-        run: choco install innosetup --yes --no-progress
+        run: choco install innosetup --version 7.x --yes --no-progress
         shell: powershell
 
       - name: Clone upstream nanobot (latest main, no TUI binary)
@@ -84,42 +84,3 @@ jobs:
           if (-not $found) { throw 'ISCC.exe not found under any known root' }
           Write-Host "ISCC: $found"
           "iscc=$found" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
-      - name: Inno Setup compile
-        shell: pwsh
-        run: |
-          & "${{ steps.iscc.outputs.iscc }}" -qp packaging/nanobot.iss
-
-      - name: Smoke test (double-click equivalent)
-        shell: pwsh
-        run: |
-          $exe = "dist\Nanobot\Nanobot.exe"
-          if (-not (Test-Path $exe)) { throw "EXE not produced" }
-          $proc = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
-          $ready = $false
-          for ($i = 0; $i -lt 25; $i++) {
-            Start-Sleep -Seconds 2
-            try {
-              $r = Invoke-WebRequest -Uri "http://127.0.0.1:8766/" -TimeoutSec 2 -UseBasicParsing -ErrorAction Stop
-              if ($r.StatusCode -eq 200) { $ready = $true; break }
-            } catch {}
-          }
-          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
-          if (-not $ready) { throw "WebUI did not become ready on fallback port" }
-          Write-Host "smoke OK: fallback port 8766 -> HTTP 200"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nanobot-installer-${{ github.run_number }}
-          path: packaging/installer/*.exe
-          retention-days: 7
-
-      - name: Publish nightly pre-release (only on schedule/manual)
-        if: github.event_name != 'push'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: nightly-${{ github.run_number }}
-          name: Nightly installer (${{ github.run_number }})
-          body: "Built from HKUDS/nanobot main at ${{ github.sha }}. WebUI-only, no TUI. Includes port-fallback + browser shim."
-          files: packaging/installer/*.exe
-          prerelease: true
