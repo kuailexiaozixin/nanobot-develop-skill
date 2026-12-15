@@ -33,7 +33,7 @@ Name: "desktopicon"; Description: "桌面快捷方式"; Flags: checkedonce
 Name: "startmenulink"; Description: "开始菜单快捷方式"; Flags: checkedonce
 
 [Files]
-Source: "..\dist\Nanobot\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{SOURCE_DIR}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autodesktop}\nanobot WebUI"; Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Tasks: desktopicon

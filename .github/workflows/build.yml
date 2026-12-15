@@ -97,15 +97,20 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path packaging/installer | Out-Null
-          # .iss 内相对 OutputDir 在 Inno 7 上被静默忽略; 替换为绝对路径再编译
-          $iss = "packaging/nanobot.iss"
-          $outDir = (Resolve-Path "packaging/installer").Path
-          $content = Get-Content $iss -Raw -Encoding utf8
-          $content = $content.Replace("{OUTPUT_DIR}", $outDir)
+          # .iss 里所有相对路径(Source/OutputDir)都对 Inno 版本敏感; 全部替换为绝对路径
+          $srcDir  = (Resolve-Path "dist/Nanobot").Path
+          $outDir  = (Resolve-Path "packaging/installer").Path
+          $content = Get-Content "packaging/nanobot.iss" -Raw -Encoding utf8
+          $content = $content.Replace("{SOURCE_DIR}", $srcDir).Replace("{OUTPUT_DIR}", $outDir)
           $tmp = Join-Path $env:RUNNER_TEMP "nanobot-build.iss"
           $content | Set-Content $tmp -Encoding utf8 -NoNewline
+          Write-Host "ISCC src=$srcDir out=$outDir"
           & "${{ steps.iscc.outputs.iscc }}" -qp "$tmp"
-          if (-not (Test-Path "packaging/installer/*.exe")) { throw "ISCC produced no installer in $outDir" }
+          if (-not (Test-Path "$outDir/*.exe")) {
+            Get-ChildItem $env:RUNNER_TEMP -Filter '*nanobot*' -ErrorAction SilentlyContinue | Out-String
+            throw "ISCC produced no installer in $outDir"
+          }
+          Get-ChildItem "$outDir/*.exe" | Format-Table Name, Length -AutoSize
 
       - name: Smoke test (double-click equivalent)
         shell: pwsh
