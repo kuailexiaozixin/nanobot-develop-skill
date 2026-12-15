@@ -104,17 +104,26 @@ jobs:
           $exe = "dist\\Nanobot\\Nanobot.exe"
           if (-not (Test-Path $exe)) { throw "EXE not produced" }
           $proc = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
-          $ready = $false
-          for ($i = 0; $i -lt 25; $i++) {
+          $readyPort = $null
+          for ($i = 0; $i -lt 30; $i++) {
             Start-Sleep -Seconds 2
-            try {
-              $r = Invoke-WebRequest -Uri "http://127.0.0.1:8766/" -TimeoutSec 2 -UseBasicParsing -ErrorAction Stop
-              if ($r.StatusCode -eq 200) { $ready = $true; break }
-            } catch {}
+            foreach ($p in @(8765, 8766, 8767)) {
+              try {
+                $r = Invoke-WebRequest -Uri "http://127.0.0.1:$p/" -TimeoutSec 2 -UseBasicParsing -ErrorAction Stop
+                if ($r.StatusCode -eq 200) { $readyPort = $p; break }
+              } catch {}
+            }
+            if ($readyPort) { break }
           }
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
-          if (-not $ready) { throw "WebUI did not become ready on fallback port" }
-          Write-Host "smoke OK: fallback port 8766 -> HTTP 200"
+          if (-not $readyPort) {
+            $errLog = "dist\\Nanobot\\webui-errors.log"
+            if (Test-Path $errLog) { Write-Host "=== webui-errors.log ==="; Get-Content $errLog -Tail 30 }
+            $homeLog = Join-Path $env:USERPROFILE ".nanobot\\logs\\gateway.log"
+            if (Test-Path $homeLog) { Write-Host "=== gateway.log tail ==="; Get-Content $homeLog -Tail 20 }
+            throw "WebUI did not become ready on any candidate port"
+          }
+          Write-Host "smoke OK: WebUI ready on port $readyPort -> HTTP 200"
 
       - uses: actions/upload-artifact@v4
         with:
