@@ -152,10 +152,10 @@ begin
       'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}') then
     Exit;  { Evergreen Runtime already present }
   W2Setup := ExpandConstant('{app}\webview2\MicrosoftEdgeWebview2Setup.exe');
-  { Silent per-user install (lowest-priv scope, no admin needed). The Evergreen
-    Bootstrapper self-detects x86/x64/arm64 and installs per-user when not
-    elevated. }
-  Exec(W2Setup, '--silent --install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  { 静默装 WebView2 运行时: Evergreen Bootstrapper 是 Windows MS 风格安装器,
+    命令行开关用单斜杠(/silent /install /norestart), 双横线 -- 不被识别会静默失败。
+    最低权限安装(无管理员), bootstrapper 未提权时按 per-user 装并自动探测 x86/x64/arm64。 }
+  Exec(W2Setup, '/silent /install /norestart', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(2000);
 end;
 
@@ -169,7 +169,7 @@ begin
     Exit;
   { onedir build: no venv/ subfolder exists - the EXE itself is the interpreter.
     Use Nanobot.exe -m nanobot gateway stop (entry shim translates the -m prefix). }
-  Exec(ExpandConstant('{app}\Nanobot.exe'), ' -m nanobot gateway stop',
+  Exec(ExpandConstant('{app}\Nanobot.exe'), '-m nanobot gateway stop',
        '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec('taskkill', '/F /IM Nanobot.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(1500);
