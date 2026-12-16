@@ -33,7 +33,6 @@ Collection strategy - canonical helpers, explicit params:
   kwargs (they land in **_kwargs and are silently ignored); call the helpers instead.
 """
 import os
-import sys
 import sysconfig
 
 from PyInstaller.utils.hooks import (
