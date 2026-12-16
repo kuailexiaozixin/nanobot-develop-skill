@@ -1,15 +1,14 @@
 ; nanobot WebUI installer (Inno Setup 7, user-scoped, no admin)
-; Requirements met:
-;   - user picks install dir (default {localappdata}\nanobot, writable, no elevation)
-;   - optional Desktop / Start Menu shortcut (tasks)
-;   - install location registered under App Paths + InstallLocation (auto-detectable)
-;   - optional PATH entry added by task (agent executable from any terminal)
-;   - uninstaller stops gateway first + registered in Add/Remove Programs
+; - user picks install dir (default {localappdata}\nanobot, writable, no elevation)
+; - optional Desktop / Start Menu shortcut (tasks)
+; - install location registered via [Code] RegWriteStringValue (upgrade-safe, uninstall-clean)
+; - optional PATH entry added by task (agent executable from any terminal)
+; - uninstaller stops gateway first + registered in Add/Remove Programs
 
 [Setup]
 AppId={{0B2563B4-CE16-477A-851D-FD62FF26AA7A}
 AppName=nanobot WebUI
-AppVersion=0.5.4
+AppVersion=0.5.5
 AppPublisher=HKUDS / nanobot contributors
 AppPublisherURL=https://github.com/HKUDS/nanobot
 DefaultDirName={localappdata}\nanobot
@@ -20,29 +19,20 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2/ultra64
 SolidCompression=yes
 OutputDir={OUTPUT_DIR}
-OutputBaseFilename=nanobot-0.5.4-setup
+OutputBaseFilename=nanobot-0.5.5-setup
 DisableProgramGroupPage=yes
 WizardStyle=modern
 
 [Languages]
-; 用安装器自带的英语默认(任何 Inno 版本必有 Default.isl, 不会断);
-; 要中文界面: 打开 ISPP define LANGUAGE_CHINESE 或按需改路径
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-; 与安装器语言文件(Default.isl 英语)保持一致; CJK 描述在英文布局下会致复选框后换行
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: checkedonce
 Name: "startmenulink"; Description: "Create a Start Menu shortcut"; GroupDescription: "Additional shortcuts:"; Flags: checkedonce
 Name: "addpath"; Description: "Add nanobot to your PATH (run from any terminal)"; GroupDescription: "Additional shortcuts:"; Flags: checkedonce
 
 [Files]
 Source: "{SOURCE_DIR}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-
-[Registry]
-; 安装位置显式登记: Windows Search/Run 可定位到 Nanobot.exe, 记录 {app} 便于探测
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\Nanobot"; ValueType: string; ValueName: ""; ValueData: "{app}\Nanobot.exe"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\Nanobot"; ValueType: string; ValueName: "Path"; ValueData: "{app}"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{0B2563B4-CE16-477A-851D-FD62FF26AA7A}_is1"; ValueType: string; ValueName: "InstallLocation"; ValueData: "{app}"; Flags: uninsdeletevalue
 
 [Icons]
 Name: "{autodesktop}\nanobot WebUI"; Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Tasks: desktopicon
@@ -56,8 +46,87 @@ Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Flags: nowait postinstall sk
 Type: filesandordirs; Name: "{app}\*"
 
 [Code]
+const
+  AppPathsKey = 'Software\Microsoft\Windows\CurrentVersion\App Paths\Nanobot';
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{0B2563B4-CE16-477A-851D-FD62FF26AA7A}_is1';
+
 var
   AppStoppedOnce: Boolean;
+  TaskAddPath: Boolean;
+  UninstCleanupDone: Boolean;
+  { PATH 改动无需手动广播: 新开的终端进程读取注册表即生效;
+    本版本不调用 BroadcastEnvVarChange(user32), 避免低权限下外部函数导入失败中止安装;
+    UninstCleanupDone 用于幂等: CurUninstallStepChanged 与 DeinitializeUninstall
+    可能都触发, 清理逻辑只能跑一次 }
+
+procedure RegisterInstallLocation();
+var
+  AppDir: String;
+begin
+  AppDir := ExpandConstant('{app}');
+  if RegWriteStringValue(HKCU, AppPathsKey, '', AppDir + '\Nanobot.exe') then
+    RegWriteStringValue(HKCU, AppPathsKey, 'Path', AppDir);
+  RegWriteStringValue(HKCU, UninstallKey, 'InstallLocation', AppDir);
+end;
+
+procedure UnregisterInstallLocation();
+var
+  AppDir: String;
+begin
+  AppDir := ExpandConstant('{app}');
+  { App Paths\Nanobot 是本安装器专属键(名字空间独占), 卸载时无条件删两个值 }
+  RegDeleteValue(HKCU, AppPathsKey, '');
+  RegDeleteValue(HKCU, AppPathsKey, 'Path');
+  { 空键则整删 }
+  RegDeleteKeyIfEmpty(HKCU, AppPathsKey);
+  { InstallLocation 同理 }
+  RegDeleteValue(HKCU, UninstallKey, 'InstallLocation');
+end;
+
+procedure AddToPath();
+var
+  AppDir: String;
+  PathVal: String;
+begin
+  AppDir := ExpandConstant('{app}');
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', PathVal) then
+    PathVal := '';
+  if Pos(AppDir, PathVal) = 0 then begin
+    if PathVal <> '' then PathVal := PathVal + ';';
+    PathVal := PathVal + AppDir;
+    RegWriteStringValue(HKCU, 'Environment', 'Path', PathVal);
+  end;
+end;
+
+procedure RemoveFromPath();
+var
+  AppDir: String;
+  PathVal: String;
+  LeftPart: String;
+  RightPart: String;
+  SearchStr: String;
+  Idx: Integer;
+begin
+  AppDir := ExpandConstant('{app}');
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', PathVal) then Exit;
+  SearchStr := AppDir + ';';
+  Idx := Pos(SearchStr, PathVal);
+  if Idx > 0 then begin
+    LeftPart := Copy(PathVal, 1, Idx - 1);
+    RightPart := Copy(PathVal, Idx + Length(SearchStr), Length(PathVal));
+    PathVal := LeftPart + RightPart;
+  end else begin
+    SearchStr := AppDir;
+    Idx := Pos(SearchStr, PathVal);
+    if Idx > 0 then begin
+      LeftPart := Copy(PathVal, 1, Idx - 1);
+      RightPart := Copy(PathVal, Idx + Length(SearchStr), Length(PathVal));
+      PathVal := LeftPart + RightPart;
+    end;
+  end;
+  RegWriteStringValue(HKCU, 'Environment', 'Path', PathVal);
+end;
+
 procedure UninstallPrepareFileClose(FileName: String;
   var CanSkipIfFileNotFound: Boolean;
   var UsesAlwaysInstallElevated: Boolean);
@@ -66,10 +135,43 @@ var
 begin
   if AppStoppedOnce then
     Exit;
-  // 先停网关与 python 进程, 避免卸载时文件被锁删不净
   Exec(ExpandConstant('{app}\venv\Scripts\python.exe'), ' -m nanobot gateway stop',
        '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec('taskkill', '/F /IM Nanobot.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(1500);
   AppStoppedOnce := True;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then begin
+    RegisterInstallLocation();
+    if TaskAddPath then AddToPath();
+  end;
+end;
+
+procedure DeinitializeUninstall();
+begin
+  { 双保险: usUninstall 主钩子之外的兜底, 幂等由 UninstCleanupDone 保护 }
+  if UninstCleanupDone then Exit;
+  UninstCleanupDone := True;
+  UnregisterInstallLocation();
+  RemoveFromPath();
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  { 实测(静默卸载): usPostUninstall 不触发, 清理须挂 usUninstall(文件删除前) }
+  if CurUninstallStep = usUninstall then begin
+    if UninstCleanupDone then Exit;
+    UninstCleanupDone := True;
+    UnregisterInstallLocation();
+    RemoveFromPath();
+  end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpSelectTasks then
+    TaskAddPath := WizardIsTaskSelected('addpath');
 end;
