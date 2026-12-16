@@ -196,7 +196,8 @@ def _stop_background_gateway() -> None:
 
     Same mechanism the Inno uninstall hook uses: `Nanobot.exe -m nanobot
     gateway stop` (the entry shim translates the -m prefix back to a plain
-    subcommand). SIGTERM first, hard taskkill as the belt-and-braces pass.
+    subcommand), then a hard `taskkill /F /IM Nanobot.exe` as the
+    belt-and-braces pass so no gateway process lingers.
     """
     exe = sys.executable if getattr(sys, "frozen", False) else sys.argv[0]
     try:
