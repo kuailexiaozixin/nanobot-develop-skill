@@ -24,20 +24,24 @@ DisableProgramGroupPage=yes
 WizardStyle=modern
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
+; 全中文界面: 语言文件随仓库打包(packaging/ChineseSimplified.isl), 相对本 iss 解析;
+; 不依赖 runner 上 Inno 版本的系统语言文件(旧版 CI 因中文 isl 缺失构建失败);
+; 中文向导配中文任务标签, 勾选框完整显示(0.5.0 中文向导实测效果)
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: checkedonce
-Name: "startmenulink"; Description: "Create a Start Menu shortcut"; GroupDescription: "Additional shortcuts:"; Flags: checkedonce
-Name: "addpath"; Description: "Add nanobot to your PATH (run from any terminal)"; GroupDescription: "Additional shortcuts:"; Flags: checkedonce
+; 标签与中文界面一致; 勾选框完整显示
+Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "快捷方式:"; Flags: checkedonce
+Name: "startmenulink"; Description: "创建开始菜单快捷方式"; GroupDescription: "快捷方式:"; Flags: checkedonce
+Name: "addpath"; Description: "将安装目录加入 PATH(可在任意终端运行 nanobot)"; GroupDescription: "命令行:"; Flags: checkedonce
 
 [Files]
 Source: "{SOURCE_DIR}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autodesktop}\nanobot WebUI"; Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{group}\Start nanobot WebUI"; Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Tasks: startmenulink
-Name: "{group}\Uninstall nanobot WebUI"; Filename: "{uninstallexe}"
+Name: "{group}\启动 nanobot WebUI"; Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Tasks: startmenulink
+Name: "{group}\卸载 nanobot WebUI"; Filename: "{uninstallexe}"
 
 [Run]
 Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent

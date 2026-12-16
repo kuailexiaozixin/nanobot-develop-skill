@@ -104,6 +104,8 @@ jobs:
           $content = $content.Replace("{SOURCE_DIR}", $srcDir).Replace("{OUTPUT_DIR}", $outDir)
           $tmp = Join-Path $env:RUNNER_TEMP "nanobot-build.iss"
           $content | Set-Content $tmp -Encoding utf8 -NoNewline
+          # MessagesFile 相对 iss 解析: 把随仓库打包的中文语言文件一并放到 iss 旁边
+          Copy-Item "packaging/ChineseSimplified.isl" (Join-Path $env:RUNNER_TEMP "ChineseSimplified.isl") -Force
           Write-Host "ISCC src=$srcDir out=$outDir"
           & "${{ steps.iscc.outputs.iscc }}" -qp "$tmp"
           if (-not (Test-Path "$outDir/*.exe")) {
