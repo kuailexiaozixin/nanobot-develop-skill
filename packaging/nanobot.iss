@@ -34,9 +34,12 @@ Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "快捷方式:"; Flags: checkedonce
 Name: "startmenulink"; Description: "创建开始菜单快捷方式"; GroupDescription: "快捷方式:"; Flags: checkedonce
 Name: "addpath"; Description: "将安装目录加入 PATH(可在任意终端运行 nanobot)"; GroupDescription: "命令行:"; Flags: checkedonce
+; WebView2 运行时: 原生窗口壳依赖; 缺失时安装完成后静默运行随包的 bootstrapper
+Name: "webview2runtime"; Description: "确保 WebView2 运行时(原生窗口壳需要, 主流系统已自带)"; GroupDescription: "运行环境:"; Flags: checkedonce
 
 [Files]
 Source: "{SOURCE_DIR}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{WEBVIEW2_SETUP}"; DestDir: "{app}\webview2"; Flags: ignoreversion
 
 [Icons]
 Name: "{autodesktop}\nanobot WebUI"; Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Tasks: desktopicon
@@ -48,6 +51,8 @@ Filename: "{app}\Nanobot.exe"; WorkingDir: "{app}"; Flags: nowait postinstall sk
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\*"
+; WebView2 壳的用户数据(缓存/profile), 装默认目录时随 {app} 一起删; 自定义目录时独立兜底
+Type: filesandordirs; Name: "{localappdata}\nanobot\webview2"
 
 [Code]
 const
@@ -57,6 +62,7 @@ const
 var
   AppStoppedOnce: Boolean;
   TaskAddPath: Boolean;
+  TaskWebview2: Boolean;
   UninstCleanupDone: Boolean;
   { PATH 改动无需手动广播: 新开的终端进程读取注册表即生效;
     本版本不调用 BroadcastEnvVarChange(user32), 避免低权限下外部函数导入失败中止安装;
@@ -131,6 +137,28 @@ begin
   RegWriteStringValue(HKCU, 'Environment', 'Path', PathVal);
 end;
 
+procedure EnsureWebView2Runtime();
+var
+  ResultCode: Integer;
+  W2Setup: String;
+begin
+  if not TaskWebview2 then
+    Exit;
+  if RegKeyExists(HKLM,
+      'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}')
+     or RegKeyExists(HKLM,
+      'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}')
+     or RegKeyExists(HKCU,
+      'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}') then
+    Exit;  { Evergreen Runtime already present }
+  W2Setup := ExpandConstant('{app}\webview2\MicrosoftEdgeWebview2Setup.exe');
+  { Silent per-user install (lowest-priv scope, no admin needed). The Evergreen
+    Bootstrapper self-detects x86/x64/arm64 and installs per-user when not
+    elevated. }
+  Exec(W2Setup, '--silent --install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(2000);
+end;
+
 procedure UninstallPrepareFileClose(FileName: String;
   var CanSkipIfFileNotFound: Boolean;
   var UsesAlwaysInstallElevated: Boolean);
@@ -139,7 +167,9 @@ var
 begin
   if AppStoppedOnce then
     Exit;
-  Exec(ExpandConstant('{app}\venv\Scripts\python.exe'), ' -m nanobot gateway stop',
+  { onedir build: no venv/ subfolder exists - the EXE itself is the interpreter.
+    Use Nanobot.exe -m nanobot gateway stop (entry shim translates the -m prefix). }
+  Exec(ExpandConstant('{app}\Nanobot.exe'), ' -m nanobot gateway stop',
        '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec('taskkill', '/F /IM Nanobot.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(1500);
@@ -151,6 +181,7 @@ begin
   if CurStep = ssPostInstall then begin
     RegisterInstallLocation();
     if TaskAddPath then AddToPath();
+    EnsureWebView2Runtime();
   end;
 end;
 
@@ -177,5 +208,8 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if CurPageID = wpSelectTasks then
+  begin
     TaskAddPath := WizardIsTaskSelected('addpath');
+    TaskWebview2 := WizardIsTaskSelected('webview2runtime');
+  end;
 end;

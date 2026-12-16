@@ -7,6 +7,11 @@ GitHub runners and locally:
 - nanobot src: upstream/                    (cloned by the workflow)
 - icon:        packaging/nanobot.ico       (this repo)
 - version:     packaging/version_info.txt  (CI stamps build date)
+- WebView2 shell: pywebview + pythonnet are pip-installed by the workflow
+  (same version pin as the local reference env); both ship their own
+  PyInstaller hooks (webview -> js/lib data files; pythonnet -> runtime
+  .NET assemblies + ClrLoader.dll native lib), invoked by the analysis
+  when the packages are collected below.
 
 Collection strategy - canonical helpers, explicit params:
 - collect_data_files('nanobot'): web dist, skills, templates, channel webui assets, locales
@@ -14,12 +19,28 @@ Collection strategy - canonical helpers, explicit params:
   name, providers lazy-imported in factories)
 - module_collection_mode={"nanobot": "pyz+py"}: nanobot discovers channels via
   importlib.resources.files(...).is_file() - pure PYZ hides them, channels silently vanish.
+- pywebview shell (native WebView2 window for the WebUI):
+  * collect_submodules('webview'): platforms are lazy-imported by gui= name
+    (edgechromium/winforms on Windows); the bundled hook adds js/ + lib/ data
+  * hiddenimports: webview, webview.platforms.edgechromium,
+    webview.platforms.winforms, pythonnet, clr, clr_loader - the edge
+    container loads .NET via pythonnet at runtime
+  * binaries: collect_dynamic_libs('pythonnet') -> clr_loader native dlls;
+    Python 3.13 needs libffi-8/libcrypto-3/libssl-3 from sys.base_prefix
+    (Python.NET 3.1 loads libffi-8.dll, not ffi-8.dll; see pywebview skill
+    references/07 PyInstaller integration)
 - NOTE on PyInstaller 6.22.3: Analysis() has NO collect_data/collect_submodules
   kwargs (they land in **_kwargs and are silently ignored); call the helpers instead.
 """
 import os
+import sys
+import sysconfig
 
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import (
+    collect_data_files,
+    collect_dynamic_libs,
+    collect_submodules,
+)
 
 # PyInstaller exec()s the spec without __file__; SPECPATH is provided by the builder
 _HERE = SPECPATH
@@ -34,11 +55,45 @@ _hidden = [
     if ".tests" not in m and not m.endswith(".tests")
 ]
 
+# Pywebview native shell (Windows edgechromium container, pywebview 6.2.1)
+# Both packages register their own PyInstaller hooks: webview collects
+# webview/js + webview/lib data files (incl. WebView2 interop DLLs +
+# WebView2Loader.dll runtimes); pythonnet's bundled hook-clr collects
+# pythonnet data files. Here we add the platform backend modules
+# (lazy-imported by gui= name) and the .NET interop chain.
+_hidden_shell = [
+    "webview",
+    "pythonnet",
+    "clr_loader",
+    "webview.platforms.edgechromium",
+    "webview.platforms.winforms",
+]
+
+# Python.NET 3.1 needs these shared libs from the Python 3.13 install root
+# (absent from the frozen tree otherwise): libffi-8.dll (note: NOT ffi-8),
+# libcrypto-3-x64.dll, libssl-3-x64.dll - all live in <prefix>/DLLs.
+_base = sysconfig.get_config_var("base_prefix") or os.path.dirname(
+    sysconfig.get_paths()["purelib"]
+)
+_shared = []
+for _dll in ("libffi-8.dll", "libcrypto-3-x64.dll", "libssl-3-x64.dll"):
+    _cand = os.path.join(_base, "DLLs", _dll)
+    if os.path.isfile(_cand):
+        _shared.append((_cand, "."))
+
 a = Analysis(
     [ENTRY],
     pathex=[SRC],
-    hiddenimports=_hidden,
-    datas=collect_data_files("nanobot"),
+    hiddenimports=_hidden + _hidden_shell,
+    datas=collect_data_files("nanobot")
+    + collect_data_files("pythonnet")
+    + collect_data_files("clr_loader"),
+    # ClrLoader.dll lives in clr_loader (pythonnet's bundled hook only
+    # collects pythonnet's own files) - the .NET loader binary is the one
+    # piece of the interop chain that would otherwise be missing at runtime.
+    binaries=collect_dynamic_libs("pythonnet")
+    + collect_dynamic_libs("clr_loader")
+    + _shared,
     excludes=["unittest", "pydoc", "_editable_impl_nanobot_ai"],
     noarchive=False,
     module_collection_mode={"nanobot": "pyz+py"},

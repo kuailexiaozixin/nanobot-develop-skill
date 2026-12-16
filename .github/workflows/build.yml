@@ -64,10 +64,22 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          # 非 editable 安装,触发 hatch_build.py 钩子；用 SKIP 跳过前端构建(dist 已就位)
+          # 非 editable 安装,触发 hatch_build.py 钩子;用 SKIP 跳过前端构建(dist 已就位)
           $env:NANOBOT_SKIP_WEBUI_BUILD = "1"
           python -m pip install ./upstream
           python -m pip install pyinstaller==6.22.3
+          # pywebview 原生壳(WebView2 窗口): 与本机实测组合同版本, 壳不可用时自动回退系统浏览器
+          python -m pip install pywebview==6.2.1 pythonnet==3.2.1
+
+      - name: Verify bundled WebView2 Evergreen Bootstrapper
+        shell: pwsh
+        run: |
+          # 微软官方可再分发的 x86 Evergreen Bootstrapper(自动适配 x64/arm64), 随仓库分发, 免联网下载
+          $w2 = "packaging/webview2/MicrosoftEdgeWebview2Setup.exe"
+          if (-not (Test-Path $w2)) { throw "WebView2 bootstrapper missing: $w2" }
+          $hdr = [System.IO.File]::ReadAllBytes((Resolve-Path $w2))[0..1] -join ''
+          if ((Get-Item $w2).Length -lt 1MB) { throw "WebView2 bootstrapper too small - corrupt?" }
+          Write-Host "WebView2 bootstrapper OK: $((Get-Item $w2).Length) bytes"
 
       - name: Stage entry shim + stamp build date
         shell: pwsh
@@ -101,12 +113,14 @@ jobs:
           $srcDir  = (Resolve-Path "dist/Nanobot").Path
           $outDir  = (Resolve-Path "packaging/installer").Path
           $content = Get-Content "packaging/nanobot.iss" -Raw -Encoding utf8
+          $w2Setup = (Resolve-Path "packaging/webview2/MicrosoftEdgeWebview2Setup.exe").Path
           $content = $content.Replace("{SOURCE_DIR}", $srcDir).Replace("{OUTPUT_DIR}", $outDir)
+          $content = $content.Replace("{WEBVIEW2_SETUP}", $w2Setup)
           $tmp = Join-Path $env:RUNNER_TEMP "nanobot-build.iss"
           $content | Set-Content $tmp -Encoding utf8 -NoNewline
           # MessagesFile 相对 iss 解析: 把随仓库打包的中文语言文件一并放到 iss 旁边
           Copy-Item "packaging/ChineseSimplified.isl" (Join-Path $env:RUNNER_TEMP "ChineseSimplified.isl") -Force
-          Write-Host "ISCC src=$srcDir out=$outDir"
+          Write-Host "ISCC src=$srcDir out=$outDir webview2=$w2Setup"
           & "${{ steps.iscc.outputs.iscc }}" -qp "$tmp"
           if (-not (Test-Path "$outDir/*.exe")) {
             Get-ChildItem $env:RUNNER_TEMP -Filter '*nanobot*' -ErrorAction SilentlyContinue | Out-String
@@ -119,6 +133,8 @@ jobs:
         run: |
           $exe = "dist\\Nanobot\\Nanobot.exe"
           if (-not (Test-Path $exe)) { throw "EXE not produced" }
+          # 冒烟只验 WebUI HTTP 就绪; 禁 pywebview 壳(无头 CI 不弹窗口), 走浏览器回退分支
+          $env:NANOBOT_NO_SHELL = "1"
           $proc = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
           $readyPort = $null
           for ($i = 0; $i -lt 30; $i++) {
