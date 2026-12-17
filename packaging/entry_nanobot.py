@@ -380,8 +380,9 @@ def _stop_background_gateway() -> None:
 
     Same mechanism the Inno uninstall hook uses: `Nanobot.exe -m nanobot
     gateway stop` (the entry shim translates the -m prefix back to a plain
-    subcommand), then a hard `taskkill /F /IM Nanobot.exe` as the
-    belt-and-braces pass so no gateway process lingers.
+    subcommand), then a belt-and-braces hard kill of any Nanobot.exe still
+    running - addressed by PID, deliberately excluding our own process, so
+    the launcher survives to log [STOP] and its own clean [EXIT].
     """
     exe = sys.executable if getattr(sys, "frozen", False) else sys.argv[0]
     try:
@@ -392,14 +393,15 @@ def _stop_background_gateway() -> None:
         )
     except Exception:  # noqa: BLE001 - stop is best-effort
         pass
-    try:
-        subprocess.run(
-            ["taskkill", "/F", "/IM", "Nanobot.exe"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, timeout=10,
-        )
-    except Exception:  # noqa: BLE001
-        pass
+    for pid in _list_nanobot_pids():
+        try:
+            subprocess.run(
+                ["taskkill", "/F", "/PID", str(pid)],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, timeout=10,
+            )
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _launch_webview_window(url: str) -> bool:
@@ -502,6 +504,60 @@ def _parent_pid() -> int | None:
             kernel32.CloseHandle(snap)
     except Exception:  # noqa: BLE001
         return None
+
+
+def _list_nanobot_pids() -> list[int]:
+    """PIDs of every Nanobot.exe process except our own (Windows only).
+
+    Uses the same toolhelp32 process snapshot as _parent_pid and matches on
+    the image file name. A frozen onedir build's process is named
+    ``Nanobot.exe``; a non-frozen run has no other instances to find.
+    """
+    pids: list[int] = []
+    if not (getattr(sys, "frozen", False) and sys.platform == "win32"):
+        return pids
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+
+        class PROCESSENTRY32(ctypes.Structure):
+            _fields_ = [
+                ("dwSize", ctypes.c_ulong),
+                ("cntUsage", ctypes.c_ulong),
+                ("th32ProcessID", ctypes.c_ulong),
+                ("th32DefaultHeapID", ctypes.POINTER(ctypes.c_ulong)),
+                ("th32ModuleID", ctypes.c_ulong),
+                ("cntThreads", ctypes.c_ulong),
+                ("th32ParentProcessID", ctypes.c_ulong),
+                ("pcPriClassBase", ctypes.c_long),
+                ("dwFlags", ctypes.c_ulong),
+                ("szExeFile", ctypes.c_char * 260),
+            ]
+
+        my_pid = os.getpid()
+        me_name = os.path.basename(sys.executable)  # 'Nanobot.exe'
+        TH32CS_SNAPPROCESS = 0x00000002
+        snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+        INVALID = ctypes.c_void_p(-1).value
+        if snap == INVALID:
+            return pids
+        try:
+            entry = PROCESSENTRY32()
+            entry.dwSize = ctypes.sizeof(PROCESSENTRY32)
+            if not kernel32.Process32First(snap, ctypes.byref(entry)):
+                return pids
+            while True:
+                name = entry.szExeFile.decode("utf-8", "replace").lower()
+                if name == me_name.lower() and entry.th32ProcessID != my_pid:
+                    pids.append(entry.th32ProcessID)
+                if not kernel32.Process32Next(snap, ctypes.byref(entry)):
+                    break
+        finally:
+            kernel32.CloseHandle(snap)
+    except Exception:  # noqa: BLE001
+        pass
+    return pids
 
 
 def _attach_parent_console_if_any() -> bool:
