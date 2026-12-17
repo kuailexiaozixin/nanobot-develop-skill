@@ -106,7 +106,13 @@ exe = EXE(
     debug=False,
     strip=False,
     upx=False,
-    console=True,
+    # Windowed build: double-click / shortcut opens no terminal window -
+    # the pywebview shell window (or system browser fallback) is the only
+    # UI. All output that used to go to the terminal is written to
+    # launch.log by the entry shim (see entry_nanobot.py v5); when the
+    # EXE is launched from a console app instead, it attaches to that
+    # console and still prints there.
+    console=False,
     icon=ICON,
     version=VERSION_FILE,
 )

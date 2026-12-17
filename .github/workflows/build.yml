@@ -149,13 +149,30 @@ jobs:
           }
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
           if (-not $readyPort) {
-            $errLog = "dist\\Nanobot\\webui-errors.log"
+            $errLog = "dist\Nanobot\webui-errors.log"
             if (Test-Path $errLog) { Write-Host "=== webui-errors.log ==="; Get-Content $errLog -Tail 30 }
-            $homeLog = Join-Path $env:USERPROFILE ".nanobot\\logs\\gateway.log"
+            $launchLog = "dist\Nanobot\launch.log"
+            if (Test-Path $launchLog) { Write-Host "=== launch.log ==="; Get-Content $launchLog -Tail 30 }
+            $homeLog = Join-Path $env:USERPROFILE ".nanobot\logs\gateway.log"
             if (Test-Path $homeLog) { Write-Host "=== gateway.log tail ==="; Get-Content $homeLog -Tail 20 }
             throw "WebUI did not become ready on any candidate port"
           }
           Write-Host "smoke OK: WebUI ready on port $readyPort -> HTTP 200"
+          # windowed build: the terminal no longer exists - the launch log is the
+          # observability core. Assert it was actually produced with START/PORT events.
+          $launchLog = "dist\Nanobot\launch.log"
+          if (-not (Test-Path $launchLog)) {
+            $localLog = Join-Path $env:LOCALAPPDATA "nanobot\launch.log"
+            if (-not (Test-Path $localLog)) { throw "launch.log not produced (windowed-build observability broken)" }
+            Write-Host "launch.log wrote to LOCALAPPDATA fallback only (dist is read-only in CI)"
+          }
+          $logContent = Get-Content $launchLog -Raw -ErrorAction SilentlyContinue
+          $logContent = if (-not $logContent) { Get-Content (Join-Path $env:LOCALAPPDATA "nanobot\launch.log") -Raw }
+          if ($logContent -notmatch '\[START\]' -or $logContent -notmatch '\[PORT\]') {
+            Write-Host "=== launch.log head ==="; $logContent.Substring(0, [Math]::Min(2000, $logContent.Length)) | Write-Host
+            throw "launch.log missing [START]/[PORT] events - launch logging broken"
+          }
+          Write-Host "smoke OK: launch.log present with [START]/[PORT] events"
 
       - uses: actions/upload-artifact@v4
         with:
