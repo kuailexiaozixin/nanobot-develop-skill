@@ -269,15 +269,35 @@ def _prepare_argv(argv: list[str]) -> list[str]:
         return argv
     if len(argv) >= 2 and argv[0] == "-m" and argv[1] == "nanobot":
         _event("SUBCMD", " ".join(argv[2:]) or "(none)")
+        # A gateway subcommand's --port is the GATEWAY HEALTH port, not the
+        # WebUI port (the WebUI port is channels.websocket.port, which the
+        # gateway child inherits from ~/.nanobot config). Spell it out so
+        # launch.log never gets read as "why did the WebUI open on X" when
+        # the number visible here is actually the health endpoint.
+        if len(argv) > 2 and argv[2] == "gateway" and "--port" in argv:
+            try:
+                _event(
+                    "PORT",
+                    "gateway health port "
+                    + argv[argv.index("--port") + 1]
+                    + " (not the WebUI port; the WebUI follows the ~/.nanobot config)",
+                )
+            except IndexError:
+                pass
         return argv[2:]
     if not argv:
         chosen = _choose_webui_port()
         args = ["webui", "--yes"]
         if chosen is not None and chosen != _DEFAULT_PORT:
             args += ["--port", str(chosen)]
-            _event("PORT", f"default {_DEFAULT_PORT} busy, using {chosen}")
+            _event("PORT", f"default {_DEFAULT_PORT} busy, passing --port {chosen}")
         else:
-            _event("PORT", f"default {_DEFAULT_PORT} free")
+            _event(
+                "PORT",
+                f"default {_DEFAULT_PORT} free, no --port override "
+                "(final WebUI port still follows the ~/.nanobot config "
+                "when it pins one)",
+            )
         return args
     _event("ARGV-EXPLICIT", " ".join(argv))
     return argv
