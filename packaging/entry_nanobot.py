@@ -380,9 +380,10 @@ def _stop_background_gateway() -> None:
 
     Same mechanism the Inno uninstall hook uses: `Nanobot.exe -m nanobot
     gateway stop` (the entry shim translates the -m prefix back to a plain
-    subcommand), then a belt-and-braces hard kill of any Nanobot.exe still
-    running - addressed by PID, deliberately excluding our own process, so
-    the launcher survives to log [STOP] and its own clean [EXIT].
+    subcommand), then a belt-and-braces hard kill of our own Nanobot.exe
+    children that survived - scoped to OUR process tree (never the
+    user's other installs), so the launcher survives to log [STOP] and
+    its own clean [EXIT].
     """
     exe = sys.executable if getattr(sys, "frozen", False) else sys.argv[0]
     try:
@@ -507,11 +508,17 @@ def _parent_pid() -> int | None:
 
 
 def _list_nanobot_pids() -> list[int]:
-    """PIDs of every Nanobot.exe process except our own (Windows only).
+    """PIDs of this launcher's own Nanobot.exe CHILD processes (Windows only).
 
-    Uses the same toolhelp32 process snapshot as _parent_pid and matches on
-    the image file name. A frozen onedir build's process is named
-    ``Nanobot.exe``; a non-frozen run has no other instances to find.
+    Uses the same toolhelp32 process snapshot as _parent_pid (identical
+    layout - note szExeFile reads back as a clean ASCII name on modern
+    Windows; do NOT "fix" it to c_wchar, that breaks the fill). Scoped to
+    children whose parent PID is ours, i.e. the background gateway child
+    this EXE spawned - deliberately NOT "every Nanobot.exe on the
+    machine": a second install (e.g. D:\\nanobot next to a test dir) runs
+    identically-named processes and closing one copy's window must not
+    kill the other's gateway. Belt-only anyway: the primary stop is
+    `gateway stop`, which reaches the recorded PID via the state file.
     """
     pids: list[int] = []
     if not (getattr(sys, "frozen", False) and sys.platform == "win32"):
@@ -549,7 +556,10 @@ def _list_nanobot_pids() -> list[int]:
                 return pids
             while True:
                 name = entry.szExeFile.decode("utf-8", "replace").lower()
-                if name == me_name.lower() and entry.th32ProcessID != my_pid:
+                if (
+                    name == me_name.lower()
+                    and entry.th32ParentProcessID == my_pid
+                ):
                     pids.append(entry.th32ProcessID)
                 if not kernel32.Process32Next(snap, ctypes.byref(entry)):
                     break
