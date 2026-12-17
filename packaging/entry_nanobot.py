@@ -52,6 +52,7 @@ _FALLBACK_PORTS = (8766, 8767, 8768, 8769, 8770)
 _LAUNCH_LOG = None          # set by _install_launch_log()
 _ORIG_OUT = None            # pre-redirect sys.stdout (may be None in a windowed build)
 _ORIG_ERR = None           # pre-redirect sys.stderr
+_LAUNCH_LOG_MAX_BYTES = 256 * 1024  # rotate launch.log beyond this size
 
 
 def _port_free(port: int) -> bool:
@@ -103,6 +104,14 @@ class _LaunchLogTee:
         for p in log_paths:
             try:
                 p.parent.mkdir(parents=True, exist_ok=True)
+                # keep the log bounded: it is appended on every start, so
+                # rotate an oversized one to .old (previous round kept,
+                # the round before that is dropped)
+                try:
+                    if p.exists() and p.stat().st_size > _LAUNCH_LOG_MAX_BYTES:
+                        p.replace(p.with_suffix(p.suffix + ".old"))
+                except OSError:
+                    pass
                 self._files.append(p.open("a", encoding="utf-8"))
             except OSError:
                 continue  # read-only dir - the next path takes it
