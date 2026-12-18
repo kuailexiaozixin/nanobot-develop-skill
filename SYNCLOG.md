@@ -11,3 +11,6 @@
 | 2026-12-16 | `nanobot-docs` | incremental（0 处变更） | `52792e2` | 62 个文件 |
 | 2026-12-16 | `nanobot-development-guide` | incremental（0 处变更） | `52792e2` | 8 个文件 |
 | 2026-12-16 | `nanobot-test-suite` | incremental（0 处变更） | `52792e2` | 502 个文件 |
+| 2026-12-18 | `nanobot-docs` | codeload | `c24d788` | 62 个文件 |
+| 2026-12-18 | `nanobot-development-guide` | cache | `c24d788` | 8 个文件 |
+| 2026-12-18 | `nanobot-test-suite` | cache | `c24d788` | 504 个文件 |

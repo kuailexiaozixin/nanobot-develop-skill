@@ -7,8 +7,8 @@
       "repo": "HKUDS/nanobot",
       "ref": "main",
       "subpath": "docs",
-      "pinned_sha": "52792e2ff11abc9f8e65ce41d83ff79a68d0b1a8",
-      "last_synced": "2026-12-16"
+      "pinned_sha": "c24d7883c182bf730f82e784e3c9ffcf9af7754d",
+      "last_synced": "2026-12-18"
     },
     {
       "id": "nanobot-development-guide",
@@ -16,8 +16,8 @@
       "repo": "HKUDS/nanobot",
       "ref": "main",
       "subpath": ".agent",
-      "pinned_sha": "52792e2ff11abc9f8e65ce41d83ff79a68d0b1a8",
-      "last_synced": "2026-12-16"
+      "pinned_sha": "c24d7883c182bf730f82e784e3c9ffcf9af7754d",
+      "last_synced": "2026-12-18"
     },
     {
       "id": "nanobot-test-suite",
@@ -25,8 +25,8 @@
       "repo": "HKUDS/nanobot",
       "ref": "main",
       "subpath": "tests",
-      "pinned_sha": "52792e2ff11abc9f8e65ce41d83ff79a68d0b1a8",
-      "last_synced": "2026-12-16"
+      "pinned_sha": "c24d7883c182bf730f82e784e3c9ffcf9af7754d",
+      "last_synced": "2026-12-18"
     }
   ],
   "structure_checks": [
