@@ -2,6 +2,10 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 同步目录不入库
+
+- **三案例目录移出仓库**：按约定"纳入上游同步跟踪的文件夹不上传仓库、由用户安装后 Agent 同步补全"，把 `examples/ScholarPilot/`、`examples/Finclaw/`、`examples/Nanopilot/` 加入 `.gitignore` 并从 git 索引移除（本地文件保留不动、manifest 同步源不受影响）。自研 `examples/解读/` 仍跟踪。
+
 ## 架构原则强调
 
 - **00-系统设计总览 §三 补「架构风格：模块化单体与四条代码组织原则」**：源码级强调模块化（顶层包按职责切、gateway 用 `asyncio.gather` 单进程并发而非微服务）、模块边界内聚（session 存储收在 `session/`）、依赖方向主流单向（`agent/`→`session/config`，诚实标注 `session/webui_*` 投影模块的少量反向 import 与 TYPE_CHECKING 例外）、关注点分离（意图/状态分工 + 7-stage）。

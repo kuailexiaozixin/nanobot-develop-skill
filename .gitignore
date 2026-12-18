@@ -14,5 +14,9 @@ __pycache__/
 /installer/
 # 本地同步缓存与日志
 .sync-cache/
+# 纳入上游同步跟踪的 examples 案例目录不入库——用户安装技能后由 Agent 执行同步脚本补全
+/examples/ScholarPilot/
+/examples/Finclaw/
+/examples/Nanopilot/
 # examples 里克隆来的第三方快照自带 .git，不入库（技能根 .git 不受此规则影响）
 **/.git/
