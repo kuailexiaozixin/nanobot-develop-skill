@@ -1,0 +1,83 @@
+﻿{
+  "_comment": "nanobot 技能上游锁定清单（复用 docker 同步机制，git 源专用）。三路同仓 HKUDS/nanobot 全跟 main：① docs/ 官方文档正文；② .agent/ 八份 AI 协作开发指南 → development-guide/（去掉点前缀目录名，内容原样）；③ tests/ → test-suite/tests/。conftest.py 不入自动同步（单文件、机制按目录子树设计），一次性快照放 test-suite/conftest.py，由 manifest structure_checks 的 file_blob_sha 锚点监视漂移，漂移时人工核对更新。同步只替换对应 local_dir 子树，绝不触碰 scripts/ 与本清单。local_dir 是固定目录名，不含版本号。全部跟 main；如需锁版本把 ref 改为 tag。",
+  "sources": [
+    {
+      "id": "nanobot-docs",
+      "local_dir": "docs",
+      "repo": "HKUDS/nanobot",
+      "ref": "main",
+      "subpath": "docs",
+      "pinned_sha": "52792e2ff11abc9f8e65ce41d83ff79a68d0b1a8",
+      "last_synced": "2026-12-16"
+    },
+    {
+      "id": "nanobot-development-guide",
+      "local_dir": "development-guide",
+      "repo": "HKUDS/nanobot",
+      "ref": "main",
+      "subpath": ".agent",
+      "pinned_sha": "52792e2ff11abc9f8e65ce41d83ff79a68d0b1a8",
+      "last_synced": "2026-12-16"
+    },
+    {
+      "id": "nanobot-test-suite",
+      "local_dir": "test-suite/tests",
+      "repo": "HKUDS/nanobot",
+      "ref": "main",
+      "subpath": "tests",
+      "pinned_sha": "52792e2ff11abc9f8e65ce41d83ff79a68d0b1a8",
+      "last_synced": "2026-12-16"
+    }
+  ],
+  "structure_checks": [
+    {
+      "id": "guide-design-anchor",
+      "kind": "text_contains",
+      "path": "development-guide/design.md",
+      "value": [
+        "Design Constraints"
+      ],
+      "docs": [
+        "上游 .agent/design.md 核心约束标题"
+      ]
+    },
+    {
+      "id": "guide-navigation-anchor",
+      "kind": "text_contains",
+      "path": "development-guide/navigation.md",
+      "value": [
+        "Find the owning code"
+      ],
+      "docs": [
+        "上游 .agent/navigation.md 任务索引标题"
+      ]
+    },
+    {
+      "id": "docs-config-page",
+      "kind": "exists",
+      "path": "docs/configuration.md",
+      "value": true,
+      "docs": [
+        "官方文档关键页"
+      ]
+    },
+    {
+      "id": "docs-sdk-page",
+      "kind": "exists",
+      "path": "docs/python-sdk.md",
+      "value": true,
+      "docs": [
+        "官方文档关键页"
+      ]
+    },
+    {
+      "id": "conftest-anchor",
+      "kind": "file_blob_sha",
+      "path": "test-suite/conftest.py",
+      "value": "1413f7cb24daece3b0ab86ff6a1ee8c937bf920b",
+      "docs": [
+        "上游根 conftest.py 一次性快照锚点；漂移说明上游已更新，人工核对后重拉并更新台账"
+      ]
+    }
+  ]
+}

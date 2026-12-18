@@ -1,0 +1,53 @@
+# WebUI 浏览器工作台：协议最完整的官方客户端（源码级）
+
+> **组五第 3 篇**。路线三的"另一面"：WebUI 既是给用户用的浏览器工作台，也是 [02 WebSocket 协议](02-WebSocket服务端协议.md) **最完整的官方参考客户端**。对二开的价值不在 UI 操作，而在它怎么把三大接入面串成一个宿主、怎么处理 workspace 边界与共享访问。**源码级**——依据权威安装源码 `webui/` 与 [webui.md](../../../docs/webui.md)。返回[组五 README](README.md)。
+
+## 一、定位：WebUI 是 gateway 的宿主界面
+
+`nanobot webui` 自动起 gateway 并打开浏览器工作台（默认 `http://127.0.0.1:8765`，[webui.md](../../../docs/webui.md#open-the-webui)）。它和另外两条路线的关系：
+
+- SDK 是进程内库、WebSocket 是线上协议；
+- WebUI 是**跑在 gateway 上的官方客户端**，把协议的全套能力（多会话、流式、推理、附件、apps/skills/automations）用浏览器呈现出来。
+
+所以想给自己的客户端对齐协议，WebUI 是最好的参照——它用的就是[02 篇](02-WebSocket服务端协议.md)那套完整事件，而不是 Nanopilot 的旧四事件子集。
+
+## 二、客户端契约：能力协商与版本对齐
+
+`webui/client_contract.py:19` 定义 `BINARY_ATTACHMENTS_CAPABILITY = "webui.attachments.binary.v1"`——WebUI 通过能力字符串与网关协商附件协议，对应 `ready` 帧里的 `upload` 字段（见[02 篇第四节](02-WebSocket服务端协议.md#四token-认证与签发)）。
+
+**版本对齐是硬约束**：[webui.md](../../../docs/webui.md) 与 [websocket.md](../../../docs/websocket.md) 反复强调"WebUI/TUI 要和 gateway 一起更新"——跨版本组合可能能跑，但"协议检查通过 ≠ 所有功能可用"。这给二开的启示：**协议能力是协商出来的，客户端不能假设服务端支持某个事件/上传方式**，要看 `ready` 的广告字段。
+
+## 三、会话组织：topics / panes / 临时会话 / 分叉
+
+WebUI 的会话模型直接映射到 WebSocket typed envelope：
+
+- **topics 与 panes**（[webui.md Topics and Panes](../../../docs/webui.md#topics-and-panes)）：一个 topic 可拆多个 pane 并行对比；对应协议的 `new_chat`/`attach` 多会话复用。
+- **临时会话**：`new_temporary_chat` envelope，仅认证 WebUI 可用，连接私有、回 `attached` 带 `temporary:true`（源码 `webui/temporary_chats.py`）。
+- **分叉**：`fork_chat` envelope 在指定用户消息前做非破坏性分叉，源码 `webui/forking.py` 的 `handle_webui_fork_chat()`（`:66`）——失败时发 `fork_chat_failed` 协议错误。**这些正是 [02 篇](02-WebSocket服务端协议.md) typed envelope 的官方实现**。
+
+## 四、Workspace 与 Access：边界在宿主侧落地
+
+[webui.md Workspace and Access](../../../docs/webui.md#workspace-and-access) 讲 WebUI 能访问哪些文件——源码落点是 `security/workspace_access.py` 的 `WorkspaceScope`（见[领域 7](../02-代码领域/07-安全边界.md)）。`webui/attachments.py`、`file_preview.py`、`channel_history.py` 都接 `WorkspaceScope` 做路径校验。
+
+**共享访问与 LAN**（[webui.md Sharing Access / LAN Access](../../../docs/webui.md#sharing-access)）：WebUI 默认只绑本机；对外共享要走认证 + `allowFrom` + TLS，而不是简单改监听地址。这是"宿主把网络边界做进配置、不靠用户小心"的又一例。
+
+## 五、Apps / Skills / Automations：三大扩展面的图形入口
+
+WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../docs/webui.md#apps)）：
+
+- **Apps**：Agent Plugin / CLI Apps 的启用与管理（对应[拓展 4](../03-扩展类型/04-Agent-Plugin.md)、[拓展 7](../03-扩展类型/07-CLI-App.md)）；
+- **Skills**：技能的启停/安装/查看，从 skills.sh 与 SkillHub 双 provider 装（对应[拓展 6](../03-扩展类型/06-Skill.md)）；
+- **Automations**：定时任务与后台自动化（对应[流程 9](../01-核心流程/09-子代理与自动化.md)）。
+
+**要点**：这些面板不是新能力，而是把前几组讲的扩展点做成 GUI——WebUI 是"扩展面的呈现层"。
+
+## 六、可观测：activity / 预览 / 失败提示
+
+[webui.md Activity, Previews, and Subtasks](../../../docs/webui.md#activity-previews-and-subtasks) 对应协议的观测事件：上下文用量、文件/图表预览、模型失败提示（`turn_end outcome:failed`）、委派子任务——把[组零·可靠性](../00-方法论统领/04-可靠性工程.md)的 `EventSink` 事件流渲染成人能看的界面。源码 `webui/context_observer.py`、`active_dialogue_feed.py`（后者 `access_denied` 事件，`:128`）。
+
+## 七、两实例怎么体现
+
+- **Finclaw（源码 fork）**：它 fork 的旧版不含当前 WebUI 的 typed envelope/二进制附件/能力协商——若二开需要图形界面，得整体跟进 WebUI 前端（`web/dist/`）与 `webui/` 后端协议代码，代价高于纯后端工具注入。
+- **Nanopilot（外部客户端）**：它是"WebUI 的极简替代品"——只实现了侧栏 + 快捷问答 + 旧四事件。要对齐 WebUI 的完整体验，缺口正是[02 篇](02-WebSocket服务端协议.md)列的那些事件与 typed envelope。WebUI 在这里是**Nanopilot 进阶的参照蓝图**。
+
+**组五收尾** → 三条接入路线（SDK / WebSocket / WebUI）解读完毕，回到[总索引](../README.md)。

@@ -6,3 +6,11 @@ packaging/installer/
 __pycache__/
 *.pyc
 *.log
+# 上游同步拉取目录（由 scripts/sync_upstream.py 自动更新，不入库）
+/docs/
+/development-guide/
+/test-suite/tests/
+# 下载的 nightly 安装包（大文件）
+/installer/
+# 本地同步缓存与日志
+.sync-cache/
