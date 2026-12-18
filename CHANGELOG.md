@@ -2,6 +2,10 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 上游同步脚本
+
+- **`scripts/sync_upstream.py` token 后备**：会话未 export token 时，gh api 匿名请求在弱网下反复重试直至超时（实测 300s/600s 超时、`--force` 直接失败）。脚本新增 `_ensure_gh_token()`——环境无 `GH_TOKEN`/`GITHUB_TOKEN` 时从用户环境变量 `HKCU\Environment\GH_TOKEN` 补入进程环境（gh CLI 子进程继承），已有 token 不覆盖，非 Windows/读取失败静默跳过，不硬编码任何凭据。实测：无 token 会话下 `--check` 2 秒返回、`--ensure` 124 秒跑完三路增量（failed: 无）。
+
 ## 解读集体系化（examples/解读）
 
 - **WebUI 外壳式二开知识落地**：SKILL.md 第三层补"外壳式 UI 二开"导航（把 `web/dist/` 当黑盒、外部反向代理原样托管、`#root` 外注入；边界是仅外围 UI），详细四点（注入点与 hash 路由、`LocalClientAssets` 静态白名单、必须代理的 `/api|/webui/bootstrap|/webui/terminal|/ws` 端点、`proxy_routes` 前缀剥离语义）就近补进自研解读集 `examples/解读/05-接入与集成/03-WebUI浏览器工作台.md §七`。`development-guide/` 属上游同步派生目录，已从早前误写中逐字节恢复原文、未留改动。

@@ -86,6 +86,32 @@ def _find_gh() -> str:
     return ""
 
 
+def _ensure_gh_token() -> None:
+    """gh api 需要 token，否则匿名请求在弱网下反复重试直至超时。
+
+    会话环境常有 gh 本机登录（token 存于用户环境变量）却未 export 到当前进程，
+    导致本脚本的 `gh api` 匿名化。这里在环境未带 token 时，从用户环境变量补一次
+    GH_TOKEN 到进程环境——gh CLI 子进程会继承。已有 token 不覆盖；非 Windows
+    或读取失败一律静默跳过，不影响原逻辑。不硬编码任何凭据值。
+    """
+    if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
+        return
+    try:
+        import winreg  # 仅 Windows 有；非 Windows 直接跳过
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            for name in ("GH_TOKEN", "GITHUB_TOKEN"):
+                try:
+                    value, _ = winreg.QueryValueEx(key, name)
+                except OSError:
+                    continue
+                if value and isinstance(value, str):
+                    os.environ["GH_TOKEN"] = value
+                    return
+    except (ImportError, OSError):
+        pass
+
+
+_ensure_gh_token()
 GH = _find_gh()
 _REPLACE_THREAD_LOCK = threading.RLock()
 
