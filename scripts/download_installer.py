@@ -105,11 +105,18 @@ def _probe(url: str, timeout: int = 30) -> tuple[int, bool]:
 
 
 def _clean_segments(dest: Path) -> None:
-    """清掉 dest 的所有分段残留 .partN(降级/失败/换源时调用)。
-    只删自家族文件(.part + .part0..part9),不碰主文件。"""
-    dest.with_suffix(dest.suffix + ".part").unlink(missing_ok=True)
-    for i in range(10):
-        dest.with_suffix(dest.suffix + f".part{i}").unlink(missing_ok=True)
+    """清掉 dest 的所有分段/临时残留(降级/失败/换源/成功后调用)。
+    用 glob 匹配同名前缀族: <name>.part、<name>.partN、<name>.part.tmp;
+    不碰主文件, 也不碰其它资产(前缀锚定 dest.name)。"""
+    family = dest.name + ".part"
+    for p in dest.parent.glob(family + "*"):
+        if p.name == dest.name:
+            continue  # 绝不动主文件
+        try:
+            if p.is_file():
+                p.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _get_single(
