@@ -54,6 +54,15 @@
       "subpath": "",
       "pinned_sha": "b33b5dcec28e72c0ae99dc2bf6be46173f1a7b72",
       "last_synced": "2026-12-18"
+    },
+    {
+      "id": "example-quantnodes",
+      "local_dir": "examples/QuantNodes",
+      "repo": "sn0wfree/QuantNodes",
+      "ref": "master",
+      "subpath": "QuantNodes/agent",
+      "pinned_sha": "6a168093528a0a578e99b03065dd5d5f1d2dcf4f",
+      "last_synced": "2026-12-18"
     }
   ],
   "structure_checks": [

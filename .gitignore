@@ -18,5 +18,6 @@ __pycache__/
 /examples/ScholarPilot/
 /examples/Finclaw/
 /examples/Nanopilot/
+/examples/QuantNodes/
 # examples 里克隆来的第三方快照自带 .git，不入库（技能根 .git 不受此规则影响）
 **/.git/

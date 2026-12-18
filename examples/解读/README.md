@@ -6,7 +6,7 @@
 
 ```text
 组零 系统设计（道）→ 组一 核心流程（动态）→ 组二 代码领域（静态）→ 组三 扩展类型（缝）→ 组四 实例解读（实战）→ 组五 接入集成（外部）
-  控制面+可靠性       8 环节+后台+入口+命令+目标   6 Area+安全+配置+模板+来源+账本+更新   8 拓展+测试        双实例路线   SDK/WebSocket/WebUI/ACP
+  控制面+可靠性       8 环节+后台+入口+命令+目标   6 Area+安全+配置+模板+来源+账本+更新   8 拓展+测试        四实例路线   SDK/WebSocket/WebUI/ACP
 ```
 
 | 组 | 回答的问题 | 入口 |
@@ -15,7 +15,7 @@
 | 组一 · 核心流程 | 一条消息怎么流？后台怎么干活？命令怎么拦？目标怎么跨轮推进？ | [组一 README](01-核心流程/README.md) |
 | 组二 · 代码领域 | 代码按什么落盘、提示词怎么装配、上下文来源怎么记账、成本怎么观测、怎么安装更新、命令怎么安全执行、中断怎么恢复？ | [组二 README](02-代码领域/README.md) |
 | 组三 · 扩展类型 | 哪里能插、怎么加、怎么验证？ | [组三 README](03-扩展类型/README.md) |
-| 组四 · 实例解读 | 三个真实实例怎么据此改造/对接？ | [组四 README](04-实例解读/README.md) |
+| 组四 · 实例解读 | 各真实实例怎么据此改造/对接/嵌入？ | [组四 README](04-实例解读/README.md) |
 | 组五 · 接入集成 | 外部系统怎么把 nanobot 接进去？ | [组五 README](05-接入与集成/README.md) |
 
 ## 按问题定位
@@ -60,7 +60,7 @@
 - 加 LLM 后端 / 通道 / 工具 / 技能 / MCP / 插件 → [组三·扩展类型](03-扩展类型/README.md)
 - 源码 fork 怎么改造 → [实例 1 骨架](04-实例解读/01-架构与工程骨架.md)、[实例 2 扩展对接](04-实例解读/02-扩展集成与协议对接.md)、[实例 5 交付](04-实例解读/05-交付与升级.md)
 - 做外部客户端（浏览器/移动端/第三方接入）→ [实例 2 协议对接](04-实例解读/02-扩展集成与协议对接.md)、[实例 3 安全](04-实例解读/03-安全与认证.md)、[实例 4 状态](04-实例解读/04-数据与状态.md)
-- 三条路怎么选 → [实例 1 路线表](04-实例解读/01-架构与工程骨架.md)、[实例 5 选择判据](04-实例解读/05-交付与升级.md)
+- 四条路怎么选 → [实例 1 路线表](04-实例解读/01-架构与工程骨架.md)、[实例 5 选择判据](04-实例解读/05-交付与升级.md)
 
 **接外部系统**（组五）：
 
@@ -146,7 +146,7 @@
 
 | 符号 | 模块 | 篇 |
 |---|---|---|
-| 各实例工程骨架 | `Finclaw/`、`Nanopilot/`、`ScholarPilot/` | [01 架构与工程骨架](04-实例解读/01-架构与工程骨架.md) |
+| 各实例工程骨架 | `Finclaw/`、`Nanopilot/`、`ScholarPilot/`、`QuantNodes/` | [01 架构与工程骨架](04-实例解读/01-架构与工程骨架.md) |
 | `_register_default_tools()`、`ResearchCliAppManager`、`ConsentHook`、`ServerFrame`、`_handleFrame()` | `Finclaw/finclaw/agent/`、`ScholarPilot/vendor/`+`research_ext/`、`Nanopilot/src/lib/` | [02 扩展集成与协议对接](04-实例解读/02-扩展集成与协议对接.md) |
 | token 认证、中继白名单、CLI-App 路径门禁 | `Nanopilot/src/lib/`、`ScholarPilot/vendor/nanobot/apps/cli/` | [03 安全与认证](04-实例解读/03-安全与认证.md) |
 | 各实例的数据与状态处理 | `Finclaw/`、`Nanopilot/`、`ScholarPilot/` | [04 数据与状态](04-实例解读/04-数据与状态.md) |
@@ -182,7 +182,7 @@
 
 ## 与项目快照的关系
 
-- 各实例快照（[Finclaw](../Finclaw/README.md)、[Nanopilot](../Nanopilot/README.md)、[ScholarPilot](../ScholarPilot/README.md)）保留原样、含 `.git`；本解读集只引用、不改动。
+- 各实例快照（[Finclaw](../Finclaw/README.md)、[Nanopilot](../Nanopilot/README.md)、[ScholarPilot](../ScholarPilot/README.md)、[QuantNodes](../QuantNodes/README.md)）保留原样、纳入上游同步不入库；本解读集只引用、不改动。
 - 本体篇（组一至组三、组五）的源码落点以官方 [architecture.md](../../docs/architecture.md)、[python-sdk.md](../../docs/python-sdk.md)、[websocket.md](../../docs/websocket.md)、[webui.md](../../docs/webui.md)、[development.md](../../docs/development.md) 与本地 `test-suite/tests/` 为准，可用同名测试反向核实。
 - 教学归纳见[实例 6 方法论精要](04-实例解读/06-方法论精要.md)，只列实例中真实可指认的方法论。
 

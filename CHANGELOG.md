@@ -2,6 +2,10 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 引入 QuantNodes 案例
+
+- **新增路线 D（库级消费）**：QuantNodes 作为第四个 example 纳入（manifest `example-quantnodes`，`subpath=QuantNodes/agent` 裁剪只同步解读核心，gitignore 排除不入库）。解读集确立"二开四路线"框架（A fork / B 协议 / C vendor 内嵌 / D 库级消费），组四 6 篇 + 总索引 + 系统设计总览/Tool/配置等本体篇均实质体现 QuantNodes（`Nanobot.from_config()` 门面、17 工具注入 Registry、配置映射、延迟导入降级、请求上下文取会话）。
+
 ## 同步目录不入库
 
 - **三案例目录移出仓库**：按约定"纳入上游同步跟踪的文件夹不上传仓库、由用户安装后 Agent 同步补全"，把 `examples/ScholarPilot/`、`examples/Finclaw/`、`examples/Nanopilot/` 加入 `.gitignore` 并从 git 索引移除（本地文件保留不动、manifest 同步源不受影响）。自研 `examples/解读/` 仍跟踪。
