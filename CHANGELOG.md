@@ -2,6 +2,10 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 核实修正
+
+- **Finclaw UI 表述**：核实源码后修正——Finclaw fork 的旧版 nanobot 没有 `webui/`、`web/` 目录（只有 WhatsApp WebSocket bridge 与报告 HTML 模板），不存在"改 UI/改 WebUI API"这回事。05/06 篇相应措辞从"未改 WebUI"改为"那版没有 WebUI"。
+
 ## 同步跟踪与 WebUI 解读
 
 - **manifest 纳入两个二开案例源**：`example-scholarpilot`（repo `qq1069730908/ScholarPilot`）、`example-nanopilot`（repo `chengyongru/Nanopilot`），`subpath=""` 整仓跟踪、`pinned_sha` 为各自 HEAD；实测 `--check` 全绿、改旧 pin 能精确报"有更新"、强制同步幂等且零 `.git` 混入。Finclaw 无公开上游仓库（SECURITY.md 为 `your-org/finclaw` 占位），不纳入同步。
