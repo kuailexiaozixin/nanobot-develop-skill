@@ -2,6 +2,10 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 架构原则强调
+
+- **00-系统设计总览 §三 补「架构风格：模块化单体与四条代码组织原则」**：源码级强调模块化（顶层包按职责切、gateway 用 `asyncio.gather` 单进程并发而非微服务）、模块边界内聚（session 存储收在 `session/`）、依赖方向主流单向（`agent/`→`session/config`，诚实标注 `session/webui_*` 投影模块的少量反向 import 与 TYPE_CHECKING 例外）、关注点分离（意图/状态分工 + 7-stage）。
+
 ## 核实修正
 
 - **Finclaw UI 表述**：核实源码后修正——Finclaw fork 的旧版 nanobot 没有 `webui/`、`web/` 目录（只有 WhatsApp WebSocket bridge 与报告 HTML 模板），不存在"改 UI/改 WebUI API"这回事。05/06 篇相应措辞从"未改 WebUI"改为"那版没有 WebUI"。
