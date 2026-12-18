@@ -45,9 +45,23 @@ WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../doc
 
 [webui.md Activity, Previews, and Subtasks](../../../docs/webui.md#activity-previews-and-subtasks) 对应协议的观测事件：上下文用量、文件/图表预览、模型失败提示（`turn_end outcome:failed`）、委派子任务——把[组零·可靠性](../00-方法论统领/04-可靠性工程.md)的 `EventSink` 事件流渲染成人能看的界面。源码 `webui/context_observer.py`、`active_dialogue_feed.py`（后者发 `access_denied` 事件）。
 
+## 六点五、实现骨架：aiohttp + 手工 API 分派 + 官方改造途径
+
+理解"怎么改 WebUI"，要先看清它**不是什么**、**是什么**。
+
+**不是 FastAPI**：权威安装源码全树没有任何 `import fastapi`、没有 OpenAPI/Swagger 自动生成路由（搜索 `openapi`/`swagger` 无命中，文档站的 `nanobot.wiki/docs` 不是 API 文档）。WebUI 的 HTTP 层是 **aiohttp**——`webui/gateway_services.py`、`channels/websocket/attachment_http.py`、`binary_http.py` 都 `from aiohttp import web`，用的是 aiohttp 的 `web.Request`/`web.FileResponse`。
+
+**API 怎么开发**：核心是 `webui/ws_http.py` 的 `GatewayHTTPHandler`（`:381`），它不走框架装饰器路由，而是**集中手工分派**：`dispatch()`（`:486`）按方法与路径判断，普通读路由用 `got == "/api/..."` 逐个比对，`settings_routes`、`automation_routes` 等子模块各自 `dispatch`/`dispatch_mutation` 承接一大类（`:524/:603/:615`），媒体/远程实例等又有独立处理器（`_read_remote_instances` `:652`、`_dispatch_session_routes` `:857`）。所以 API 清单散在各 webui 模块，而非一张 route 表。按路径前缀看，这些端点大致分为：`/api/settings/*`（最多，含 provider/model/MCP/skills/pairing/usage/theme 等设置变更）、`/api/webui/*`（sidebar/skills/automations/recovery/star-prompt）、`/api/sessions/*`、`/api/media/*`、`/api/workspaces/*`、`/api/v1/*`（技能搜索/下载）、`/api/search`、`/api/commands` 等；另有根级 `/webui/bootstrap`、`/webui/terminal` 与 WebSocket `/ws`（见 §七第3点）。无 FastAPI 的代价是**没有自动参数校验与 OpenAPI 文档**，好处是零额外依赖、路径与鉴权完全自控。
+
+**官方提供哪些改造途径**：nanobot 官方**没有**提供"改 Vite 前端源码再编译"的公开指南——安装版的 `web/` 下只有编译产物 `dist/`，没有 Vite 源码。官方支持的扩展是通过 WebUI 的 **Apps / Skills** 页面（[concepts.md Apps, Plugins, and Skills](../../../docs/concepts.md#apps-plugins-and-skills)）：Agent Plugin（打包 skill/MCP）、Skill（`SKILL.md` 可复用指令）、MCP server（外部工具）、CLI App（本地命令适配器）——这些改的是 agent 能力，不是界面本身。界面层官方只给**外观设置**：Settings → Appearance 的 System/Light/Dark 主题、阅读字号、活动/差异详略，以及自定义背景图（PNG/JPEG/WebP ≤ 6 MiB，存本浏览器，见 [webui.md Appearance](../../../docs/webui.md#settings)）。也就是说：**想改界面结构（加菜单/改布局）官方无通道**，这正是 §七外壳式二开与[pywebview/fasthtml 外壳](../../../README.md)要解决的问题——在非侵入前提下从产物外部注入 DOM，而不等官方开放前端源码。
+
+**任务3的类比——反向代理改 HTML 与 fasthtml 实现**：nginx `sub_filter` / Caddy 的 `rewrite` 是"服务端反向代理时改写上游响应体"的经典手法（如把 `<head>` 前插入一段脚本/CSS）；fasthtml 外壳是这套思路的 **Python 实现版**：它用 `fast_app(routes=[Mount('/assets', StaticFiles(dist/assets))])` 原样托管 `dist/`，用 `@rt('/')` 读 `index.html`、在 `#root` 外插入菜单 DOM 后返回（等价于 sub_filter 的响应体改写），用 `proxy_routes` 把 `/api`/`/webui`/`/ws` 转发到 nanobot 后端。差别是 nginx/Caddy 是 C 写的通用代理、改写靠配置正则；fasthtml 版是 Python 代码、改写靠 DOM 字符串操作，且能顺带用 Starlette 的静态文件/鉴权能力。`fasthtml-skill` 的 fasthtml-skill 的 `references/05-coding/fasthtml-fastapi.md`「混合前端」节有完整骨架与 `proxy_routes` 前缀语义（详见 §七第4点）。
+
 ## 七、外壳式 UI 二开：把编译产物当黑盒
 
-前六节讲 WebUI 内部机制。还有一种低耦合二开：**只想加导航/菜单/品牌外框、不想卷入 Vite 构建**时，把 `web/dist/` 当黑盒、用外部反向代理原样托管，在 `index.html` 的 `#root` 外注入 DOM。边界：仅适合外围 UI；改 React 内部行为仍需改源码重编译。落实这套做法有四个源码事实（均可在权威安装版核对）：
+前六节讲 WebUI 内部机制。还有一种低耦合二开：**只想加导航/菜单/品牌外框、不想卷入 Vite 构建**时，把 `web/dist/` 当黑盒、用外部反向代理原样托管，在 `index.html` 的 `#root` 外注入 DOM。边界：仅适合外围 UI；改 React 内部行为仍需改源码重编译。
+
+**非侵入性（本方案的核心价值）**：fasthtml 服务端外壳与 pywebview 原生窗口两种形态都**不侵入 nanobot 本体**，分三层看——① **文件层**：`web/dist/` 与 nanobot 源码零改动，更新覆盖产物后外壳依旧有效；② **后端层**：不改动 gateway/API/WS 实现，请求要么经代理转发、要么由原生窗口直达；③ **运行时层**：只在外围附加一个 HTTP 服务或桌面窗口进程，不注入 nanobot 进程、不改其配置。与路线 A（源码 fork 改内核）、路线 C（vendor 深改）相比，这是唯一"上游怎么更新都不影响改造"的形态——代价是只能改外围 UI，动 React 内部仍需回到改源码重编译。落实这套做法有四个源码事实（均可在权威安装版核对）：
 
 1. **注入点与 hash 路由**：`web/dist/index.html` 的 `<div id="root">` 是 React `createRoot(#root)` 唯一挂载点（内含 startup-shell 骨架屏）；`#root` 外 DOM 稳定、不被覆盖，菜单插在 `<body>` 内 `#root` 之前即可。hash 路由 `#/new`（新建对话）、`#/chat/*`、`#/settings`、`#/overview`、`#/temporary`、`#/remote` 可复用原生导航。
 

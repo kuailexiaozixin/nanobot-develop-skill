@@ -2,6 +2,11 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 同步跟踪与 WebUI 解读
+
+- **manifest 纳入两个二开案例源**：`example-scholarpilot`（repo `qq1069730908/ScholarPilot`）、`example-nanopilot`（repo `chengyongru/Nanopilot`），`subpath=""` 整仓跟踪、`pinned_sha` 为各自 HEAD；实测 `--check` 全绿、改旧 pin 能精确报"有更新"、强制同步幂等且零 `.git` 混入。Finclaw 无公开上游仓库（SECURITY.md 为 `your-org/finclaw` 占位），不纳入同步。
+- **解读集 05-接入与集成/03-WebUI 篇补两节**：§六点五讲实现骨架——WebUI 用 **aiohttp**（非 FastAPI，全树无 fastapi import/无 OpenAPI），API 由 `GatewayHTTPHandler.dispatch()` 集中手工分派 + 子模块 dispatch，端点按 `/api/settings|webui|sessions|media|workspaces|v1` 分类；官方改造途径只有 Apps/Skills/Plugin/CLI-App 与外观主题，无前端源码、无改界面结构的官方通道。§七补"非侵入"三层定性（文件/后端/运行时零侵入）与反向代理改 HTML（nginx sub_filter/Caddy）↔ fasthtml Python 实现版的类比。
+
 ## 上游同步脚本
 
 - **`scripts/sync_upstream.py` token 后备**：会话未 export token 时，gh api 匿名请求在弱网下反复重试直至超时（实测 300s/600s 超时、`--force` 直接失败）。脚本新增 `_ensure_gh_token()`——环境无 `GH_TOKEN`/`GITHUB_TOKEN` 时从用户环境变量 `HKCU\Environment\GH_TOKEN` 补入进程环境（gh CLI 子进程继承），已有 token 不覆盖，非 Windows/读取失败静默跳过，不硬编码任何凭据。实测：无 token 会话下 `--check` 2 秒返回、`--ensure` 124 秒跑完三路增量（failed: 无）。

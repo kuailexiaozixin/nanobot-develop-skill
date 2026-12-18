@@ -7,7 +7,7 @@
       "repo": "HKUDS/nanobot",
       "ref": "main",
       "subpath": "docs",
-      "pinned_sha": "c24d7883c182bf730f82e784e3c9ffcf9af7754d",
+      "pinned_sha": "c2b1094361c64d41396d6178823c305e731b2413",
       "last_synced": "2026-12-18"
     },
     {
@@ -16,7 +16,7 @@
       "repo": "HKUDS/nanobot",
       "ref": "main",
       "subpath": ".agent",
-      "pinned_sha": "c24d7883c182bf730f82e784e3c9ffcf9af7754d",
+      "pinned_sha": "c2b1094361c64d41396d6178823c305e731b2413",
       "last_synced": "2026-12-18"
     },
     {
@@ -25,7 +25,25 @@
       "repo": "HKUDS/nanobot",
       "ref": "main",
       "subpath": "tests",
-      "pinned_sha": "c24d7883c182bf730f82e784e3c9ffcf9af7754d",
+      "pinned_sha": "c2b1094361c64d41396d6178823c305e731b2413",
+      "last_synced": "2026-12-18"
+    },
+    {
+      "id": "example-scholarpilot",
+      "local_dir": "examples/ScholarPilot",
+      "repo": "qq1069730908/ScholarPilot",
+      "ref": "main",
+      "subpath": "",
+      "pinned_sha": "8114cf7ddf509f0737099b6be33d28bb451218e5",
+      "last_synced": "2026-12-18"
+    },
+    {
+      "id": "example-nanopilot",
+      "local_dir": "examples/Nanopilot",
+      "repo": "chengyongru/Nanopilot",
+      "ref": "main",
+      "subpath": "",
+      "pinned_sha": "e2d3324b7003f8933c4eb954ae6acff0785c6b7d",
       "last_synced": "2026-12-18"
     }
   ],
