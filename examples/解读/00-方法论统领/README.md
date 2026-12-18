@@ -17,6 +17,7 @@
 | [02 约束治理与安全边界](02-约束治理与安全边界.md) | fail-closed、最小能力目录、物理门禁与审批 | tools/base.py、security/ |
 | [03 上下文与记忆工程](03-上下文与记忆工程.md) | 唯一真相源、渐进加载、压缩、跨会话记忆 | context.py、memory.py |
 | [04 可靠性工程](04-可靠性工程.md) | 降级容错、事件可观测、错误工程 | fallback_provider.py、events.py、tools/registry.py |
+| [05 目标工程视角](05-目标工程视角.md) | 长期负责一件事：先定验收、单目标不变量、等待入状态、完成需验证、主动不扰人、反馈复利 | goal/、session/goal_state.py、dream/heartbeat、memory（与 Loop 平级的独立维度） |
 
 **读法**：本组讲"道"，[组一](../01-核心流程/README.md)之后讲"术"。每篇都让各实例（Finclaw/Nanopilot/ScholarPilot）落回各自怎么体现这些设计原则。
 
