@@ -57,6 +57,8 @@ WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../doc
 
 4. **代理前缀语义**：若用 `fasthtml.proxy.proxy_routes(prefix, target)`，它把 `prefix/path` 重写为 `target/path`（前缀被替换、不保留），故 target 要带原前缀：`/api`→`BACKEND/api`、`/webui`→`BACKEND/webui`、`/ws`→`BACKEND`。
 
+**两种外壳形态取舍**：同样是"产物外包一层"，fasthtml 是**服务端外壳**——另起 HTTP 服务（如 `fast_app(pico=False, routes=[Mount('/assets', StaticFiles(...))])` 挂静态、`@rt('/')` 返回注入 DOM 的 HTML），用 `proxy_routes` 转发 `/api`/`/webui`/`/ws`，适合需要浏览器/多端访问的场景；pywebview 是**原生桌面外壳**——`webview.create_window(title, url=<后端 URL>)` 直接让窗口访问 WebUI（请求天然直达、无需自建代理），在 `window.events.loaded` 后 `evaluate_js` 往 `#root` 外插菜单，`window.dom` 可读回几何验证，适合打包成桌面应用。两者的注入点（`createRoot(#root)` 外）、自动登录（带 `bootstrapSecret` 的 URL）与静态安全基线完全相同，差别只在"壳是 HTTP 服务还是原生窗口"。实测注意：pywebview `webview.start(private_mode=True)` 会在 cwd 误建字面量 `%SystemDrive%/ProgramData/...` 空目录（库行为），需在脚本结束清理；注入时机要等 loaded 后短暂延时（`threading.Timer`），避免 React 首帧未稳。
+
 这条路线正是 ScholarPilot 之外的又一种 UI 二开形态：ScholarPilot 是"在 vendor 源码里深改"，外壳式是"在产物外面包一层"——两者取舍见[实例 1](../04-实例解读/01-架构与工程骨架.md)的路线表。
 
 ## 八、各实例怎么体现
