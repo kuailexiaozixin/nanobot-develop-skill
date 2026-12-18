@@ -5,7 +5,7 @@
 ## 同步跟踪与 WebUI 解读
 
 - **manifest 纳入两个二开案例源**：`example-scholarpilot`（repo `qq1069730908/ScholarPilot`）、`example-nanopilot`（repo `chengyongru/Nanopilot`），`subpath=""` 整仓跟踪、`pinned_sha` 为各自 HEAD；实测 `--check` 全绿、改旧 pin 能精确报"有更新"、强制同步幂等且零 `.git` 混入。Finclaw 无公开上游仓库（SECURITY.md 为 `your-org/finclaw` 占位），不纳入同步。
-- **解读集 05-接入与集成/03-WebUI 篇**：§七补 Web API 实现骨架——WebUI 用 **aiohttp**（非 FastAPI，全树无 fastapi import/无 OpenAPI），API 由 `GatewayHTTPHandler.dispatch()` 集中手工分派 + 子模块 dispatch，端点按 `/api/settings|webui|sessions|media|workspaces|v1` 分类。§八补"非侵入"三层定性（文件/后端/运行时零侵入）。
+- **解读集 05-接入与集成新增两篇独立专题**：`05-Web-API源码解读.md`（aiohttp 非 FastAPI、`GatewayHTTPHandler.dispatch()` 集中手工分派、四种鉴权、按 settings/webui/sessions/media/workspaces 分类逐端点列方法/路径/响应，明确排除 signal/msteams 的同名外部 API；官方文档只讲 WebSocket 协议，本篇是 HTTP 业务端点增量）、`06-改界面-外壳式二开.md`（非侵入三层、`#root` 注入点、`LocalClientAssets` 白名单、fasthtml 服务端外壳 vs pywebview 原生窗口两形态与实测坑）。03-WebUI 篇的 §七/§八 相应收敛为指向两篇的指针。
 
 ## 上游同步脚本
 

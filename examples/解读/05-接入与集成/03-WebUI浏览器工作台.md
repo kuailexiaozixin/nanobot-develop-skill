@@ -45,33 +45,14 @@ WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../doc
 
 [webui.md Activity, Previews, and Subtasks](../../../docs/webui.md#activity-previews-and-subtasks) 对应协议的观测事件：上下文用量、文件/图表预览、模型失败提示（`turn_end outcome:failed`）、委派子任务——把[组零·可靠性](../00-方法论统领/04-可靠性工程.md)的 `EventSink` 事件流渲染成人能看的界面。源码 `webui/context_observer.py`、`active_dialogue_feed.py`（后者发 `access_denied` 事件）。
 
-## 七、Web API 实现骨架：aiohttp + 手工分派
+## 七、延伸：Web API 与改界面
 
-理解"怎么改 WebUI"，要先看清它**不是什么**、**是什么**。
+本篇定位是"WebUI 作为协议最完整的官方客户端"，聚焦它**是什么、怎么把能力串成宿主**。两个更深入的主题已独立成篇：
 
-**不是 FastAPI**：权威安装源码全树没有任何 `import fastapi`、没有 OpenAPI/Swagger 自动生成路由（搜索 `openapi`/`swagger` 无命中，文档站的 `nanobot.wiki/docs` 不是 API 文档）。WebUI 的 HTTP 层是 **aiohttp**——`webui/gateway_services.py`、`channels/websocket/attachment_http.py`、`binary_http.py` 都 `from aiohttp import web`，用的是 aiohttp 的 `web.Request`/`web.FileResponse`。
+- **Web UI 背后的 HTTP 业务 API**（aiohttp + `GatewayHTTPHandler` 手工分派、逐端点的方法/路径/鉴权/响应）→ [05 Web API 源码解读](05-Web-API源码解读.md)。官方文档只讲了 WebSocket 协议与 token，没有系统讲 `/api/*` 业务端点，该篇是源码级增量。
+- **如何在不碰 nanobot 本体的前提下改界面**（外壳式二开、非侵入三层、fasthtml/pywebview 两形态）→ [06 改界面·外壳式二开](06-改界面-外壳式二开.md)。
 
-**API 怎么开发**：核心是 `webui/ws_http.py` 的 `GatewayHTTPHandler`（`:381`），它不走框架装饰器路由，而是**集中手工分派**：`dispatch()`（`:486`）按方法与路径判断，普通读路由用 `got == "/api/..."` 逐个比对，`settings_routes`、`automation_routes` 等子模块各自 `dispatch`/`dispatch_mutation` 承接一大类（`:524/:603/:615`），媒体/远程实例等又有独立处理器（`_read_remote_instances` `:652`、`_dispatch_session_routes` `:857`）。所以 API 清单散在各 webui 模块，而非一张 route 表。按路径前缀看，这些端点大致分为：`/api/settings/*`（最多，含 provider/model/MCP/skills/pairing/usage/theme 等设置变更）、`/api/webui/*`（sidebar/skills/automations/recovery/star-prompt）、`/api/sessions/*`、`/api/media/*`、`/api/workspaces/*`、`/api/v1/*`（技能搜索/下载）、`/api/search`、`/api/commands` 等；另有根级 `/webui/bootstrap`、`/webui/terminal` 与 WebSocket `/ws`（见 §八第3点）。无 FastAPI 的代价是**没有自动参数校验与 OpenAPI 文档**，好处是零额外依赖、路径与鉴权完全自控。
-
-## 八、外壳式 UI 二开：把编译产物当黑盒
-
-前六节讲 WebUI 内部机制。还有一种低耦合二开：**只想加导航/菜单/品牌外框、不想卷入 Vite 构建**时，把 `web/dist/` 当黑盒、用外部反向代理原样托管，在 `index.html` 的 `#root` 外注入 DOM。边界：仅适合外围 UI；改 React 内部行为仍需改源码重编译。
-
-**非侵入性（本方案的核心价值）**：fasthtml 服务端外壳与 pywebview 原生窗口两种形态都**不侵入 nanobot 本体**，分三层看——① **文件层**：`web/dist/` 与 nanobot 源码零改动，更新覆盖产物后外壳依旧有效；② **后端层**：不改动 gateway/API/WS 实现，请求要么经代理转发、要么由原生窗口直达；③ **运行时层**：只在外围附加一个 HTTP 服务或桌面窗口进程，不注入 nanobot 进程、不改其配置。与路线 A（源码 fork 改内核）、路线 C（vendor 深改）相比，这是唯一"上游怎么更新都不影响改造"的形态——代价是只能改外围 UI，动 React 内部仍需回到改源码重编译。落实这套做法有四个源码事实（均可在权威安装版核对）：
-
-1. **注入点与 hash 路由**：`web/dist/index.html` 的 `<div id="root">` 是 React `createRoot(#root)` 唯一挂载点（内含 startup-shell 骨架屏）；`#root` 外 DOM 稳定、不被覆盖，菜单插在 `<body>` 内 `#root` 之前即可。hash 路由 `#/new`（新建对话）、`#/chat/*`、`#/settings`、`#/overview`、`#/temporary`、`#/remote` 可复用原生导航。
-
-2. **静态安全基线**：`webui/local_client_assets.py` 的 `LocalClientAssets` 只放行 `_ROOT_FILES`（index.html/manifest.json/asset-manifest.json/sw.js/notification.wav/favicon.ico/robots.txt）与 `_HASHED_ASSET` 正则匹配的 `assets/` 哈希文件，防路径穿越、自动 `.gz`，注释明确"远程数据不得替换可执行前端代码"。外部托管 `web/dist/` 须复刻这份白名单，否则引入安全回归。
-
-3. **必须代理的端点**：前端启动不只请求 `/api/*`，还有根级 `/webui/bootstrap`（localhost-only、按 `channels.websocket.tokenIssueSecret` 鉴权）与 `/webui/terminal`，外加 WebSocket `/ws`。只代理 `/api` 会让 React 报"无法连接 / bootstrap failed"。带 `bootstrapSecret` 的登录 URL 形如 `http://<host>/#/?bootstrapSecret=<secret>`（构造见 `cli/webui_support.py` 的 `_webui_browser_url`，secret 取自 `webui_bootstrap_secret`）。
-
-4. **代理前缀语义**：若用 `fasthtml.proxy.proxy_routes(prefix, target)`，它把 `prefix/path` 重写为 `target/path`（前缀被替换、不保留），故 target 要带原前缀：`/api`→`BACKEND/api`、`/webui`→`BACKEND/webui`、`/ws`→`BACKEND`。
-
-**两种外壳形态取舍**：同样是"产物外包一层"，fasthtml 是**服务端外壳**——另起 HTTP 服务（如 `fast_app(pico=False, routes=[Mount('/assets', StaticFiles(...))])` 挂静态、`@rt('/')` 返回注入 DOM 的 HTML），用 `proxy_routes` 转发 `/api`/`/webui`/`/ws`，适合需要浏览器/多端访问的场景；pywebview 是**原生桌面外壳**——`webview.create_window(title, url=<后端 URL>)` 直接让窗口访问 WebUI（请求天然直达、无需自建代理），在 `window.events.loaded` 后 `evaluate_js` 往 `#root` 外插菜单，`window.dom` 可读回几何验证，适合打包成桌面应用。两者的注入点（`createRoot(#root)` 外）、自动登录（带 `bootstrapSecret` 的 URL）与静态安全基线完全相同，差别只在"壳是 HTTP 服务还是原生窗口"。实测注意：pywebview `webview.start(private_mode=True)` 会在 cwd 误建字面量 `%SystemDrive%/ProgramData/...` 空目录（库行为），需在脚本结束清理；注入时机要等 loaded 后短暂延时（`threading.Timer`），避免 React 首帧未稳。
-
-这条路线正是 ScholarPilot 之外的又一种 UI 二开形态：ScholarPilot 是"在 vendor 源码里深改"，外壳式是"在产物外面包一层"——两者取舍见[实例 1](../04-实例解读/01-架构与工程骨架.md)的路线表。
-
-## 九、各实例怎么体现
+## 八、各实例怎么体现
 
 - **Finclaw（源码 fork）**：它 fork 的旧版不含当前 WebUI 的 typed envelope/二进制附件/能力协商——若二开需要图形界面，得整体跟进 WebUI 前端（`web/dist/`）与 `webui/` 后端协议代码，代价高于纯后端工具注入。
 - **Nanopilot（外部客户端）**：它是"WebUI 的极简替代品"——只实现了侧栏 + 快捷问答 + 旧四事件。要对齐 WebUI 的完整体验，缺口正是[02 篇](02-WebSocket服务端协议.md)列的那些事件与 typed envelope。WebUI 在这里是**Nanopilot 进阶的参照蓝图**。

@@ -21,6 +21,8 @@
 | [02 WebSocket 服务端协议](02-WebSocket服务端协议.md) | 完整线协议、token 签发、多会话复用、二进制附件、与 Nanopilot 旧协议对照 | `channels/websocket/`、[docs/websocket.md](../../../docs/websocket.md) |
 | [03 WebUI 浏览器工作台](03-WebUI浏览器工作台.md) | topics/panes、workspace/access、apps/skills/automations、共享访问与 LAN | `webui/`、[docs/webui.md](../../../docs/webui.md) |
 | [04 ACP 协议接入](04-ACP协议接入.md) | stdio 接入、v1/v2 握手协商、`_Handshake` 安全加固、会话准入、客户端 MCP、幂等与取消 | `acp/{server,agent,v1,v2,session_mcp}.py`、`cli/commands.py` |
+| [05 Web API 源码解读](05-Web-API源码解读.md) | aiohttp 非 FastAPI、`GatewayHTTPHandler` 集中手工分派、四种鉴权、逐端点清单（settings/webui/sessions/media/workspaces） | `webui/ws_http.py`、`settings_routes.py`、`automation_routes.py` |
+| [06 改界面·外壳式二开](06-改界面-外壳式二开.md) | 非侵入三层、`#root` 注入点、静态白名单、fasthtml/pywebview 两形态、实测坑 | `web/dist/index.html`、`webui/local_client_assets.py`、`cli/webui_support.py` |
 
 **读法**：各路线平级，按你要接的面选读。每篇都给真实符号、协议字段、并落回各实例怎么体现（Finclaw 继承 SDK 底座、Nanopilot 走 WebSocket 路线）。想接编辑器面板读 ACP 篇前，建议先看[实例 2 协议对接](../04-实例解读/02-扩展集成与协议对接.md)里"谁定义协议"的判据。
 
