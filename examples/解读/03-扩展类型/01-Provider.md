@@ -1,6 +1,6 @@
 # 拓展 1 · Provider：怎么加一个新 LLM 后端（源码级）
 
-> **拓展链位置**：Extension Points 7 种的第 1 种。**源码级**——依据权威安装源码 `providers/registry.py`（`ProviderSpec` + `PROVIDERS`）、`providers/routing.py`、`config/schema.py`。运行时选择见[流程 5](../01-核心流程/05-Provider.md)。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `providers/registry.py`（`ProviderSpec` + `PROVIDERS`）、`providers/routing.py`、`config/schema.py`。运行时选择见[流程 5](../01-核心流程/05-Provider.md)。返回[总索引](../README.md)。
 
 ## 一、官方要求的两处改动
 
@@ -55,6 +55,6 @@ spec 加进去后，选择会自动经过校验：preset 字段与 backend 兼�
 
 只有 `openai_compat` 不够（如 Azure 的 deployment 路由、Bedrock 的 sigv4）才指定其他 `backend` 或写专用 adapter。`PROVIDERS` 的顺序即匹配优先级——`custom` 放最前兜底。`resolve_provider_route()` 用 keywords 从模型名反查 provider，再按 `request_apis` 定 adapter，全程不构造 client（[流程 5](../01-核心流程/05-Provider.md)）。
 
-两个实例都没走这条路：它们沿用现成 provider，把工程力气花在工具层和客户端层——这也说明"加 provider"在二开里往往不是重点。
+各实例都没走这条路：它们沿用现成 provider，把工程力气花在工具层和客户端层——这也说明"加 provider"在二开里往往不是重点。
 
 **拓展链**：[拓展 1 Provider] → [拓展 2 Channel](02-Channel.md)。

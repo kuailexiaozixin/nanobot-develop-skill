@@ -1,6 +1,6 @@
 # 组一 · 核心流程（Core Flow 八环节）
 
-> 本组逐一阐述官方 [architecture.md § Core Flow](../../../docs/architecture.md#core-flow) 的 Core Flow 图——一条消息在 nanobot 里从进到出的 8 个运行时环节。这是解读主线的第 1 组，讲"动态数据流"；静态代码组织见[组二](../02-代码领域/README.md)。返回[总索引](../README.md)。
+> 本组逐一阐述官方 [architecture.md § Core Flow](../../../docs/architecture.md#core-flow) 的 Core Flow 图——一条消息在 nanobot 里从进到出的各运行时环节。本组讲"动态数据流"；静态代码组织见[组二](../02-代码领域/README.md)。返回[总索引](../README.md)。
 
 按消息时间序，八环节串成一条链：
 
@@ -24,4 +24,4 @@
 
 **入站前置读法**：若关心"用户敲的命令怎么变成模型看到的话"，按 [11 命令路由](11-命令路由与斜杠指令.md) → [03 AgentLoop 的 command stage](03-AgentLoop.md) → [12 目标运行时](12-持续目标与Goal运行时.md) 读。
 
-**下一组 → [组二 代码领域](../02-代码领域/README.md)**：知道了运行时环节，看它们的代码按哪十二个领域落盘（含提示词模板、上下文来源、用量账本、安装更新四个新增专题）。
+**主线交棒 → [组二 代码领域](../02-代码领域/README.md)**：知道了运行时环节，看它们的代码按哪些领域落盘。

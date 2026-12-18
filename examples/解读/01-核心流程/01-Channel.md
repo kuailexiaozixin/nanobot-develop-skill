@@ -1,6 +1,6 @@
 # 流程 1 · Channel：消息入口（源码级）
 
-> **流程链位置**：8 个环节的第 1 站。**源码级**——依据权威安装源码 `channels/base.py`、`channels/registry.py`、`channels/manager.py`。上游＝外部平台，下游＝[流程 2 入站](02-MessageBus入站.md)。扩展写法见[拓展 2](../03-扩展类型/02-Channel.md)。
+> **流程链位置**：Core Flow 第 1 站。**源码级**——依据权威安装源码 `channels/base.py`、`channels/registry.py`、`channels/manager.py`。上游＝外部平台，下游＝[流程 2 入站](02-MessageBus入站.md)。扩展写法见[拓展 2](../03-扩展类型/02-Channel.md)。
 
 ## 一、职责
 

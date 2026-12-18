@@ -75,6 +75,8 @@ Finclaw 对记忆内核 `memory.py` 逐字继承（`MEMORY.md`/`HISTORY.md`/cons
 
 这是"记忆分层"的二开范式：上游文本记忆内核不动，领域的结构化记忆放 `data/` 层、由工具按需读写——避免每轮把所有领域数据塞进上下文（见[实例·数据与状态](../04-实例解读/04-数据与状态.md)）。注意 `Consolidator` 在当前主干换了实现，是 fork 升级迁移点（见[实例·交付与升级](../04-实例解读/05-交付与升级.md)）。
 
+ScholarPilot 走的是同一范式的重型版：记忆内核 `memory.py` 不动，领域知识放 [research_ext/wiki/](../../ScholarPilot/research_ext/research_ext/wiki/)——`store.py` 用 `_frontmatter()` 生成带 YAML 头的知识页 md、`_footnotes(citations)` 写入原文页码，把"证据可回溯"做成文件化资产；[figures/store.py](../../ScholarPilot/research_ext/research_ext/figures/store.py) 用 `atomic_bytes()`/`atomic_json()` 保证图稿状态原子落盘、`write(bump_revision=True)` 推进版本（[实例·数据与状态](../04-实例解读/04-数据与状态.md)）。三者共同说明：领域记忆走"文件化 + 分层"，不动上游文本记忆内核。
+
 **领域链**：[领域 5 会话存储与压缩](05-会话存储与压缩.md) → [领域 6 长期记忆与 Dream]。六领域闭合，下一步看拓展点 → [专题三](../03-扩展类型/README.md)。
 
 **注**：流程 8 State 是这六个领域中"状态读写"的运行时汇合点，详见[流程 8](../01-核心流程/08-State.md)。

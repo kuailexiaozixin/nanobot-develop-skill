@@ -1,6 +1,6 @@
 # WebSocket 服务端协议：跨进程/跨语言的线上契约（源码级）
 
-> **组五第 2 篇**。路线二：nanobot 作为 WebSocket 服务端，让任意语言客户端（Web/CLI/脚本）经 JSON 帧协议实时对话。**源码级**——依据权威安装源码 `channels/websocket/`（runtime/attachment/manifest 等）与官方协议参考 [websocket.md](../../../docs/websocket.md)。返回[组五 README](README.md)。
+> **接入与集成 · WebSocket 服务端协议**。路线二：nanobot 作为 WebSocket 服务端，让任意语言客户端（Web/CLI/脚本）经 JSON 帧协议实时对话。**源码级**——依据权威安装源码 `channels/websocket/`（runtime/attachment/manifest 等）与官方协议参考 [websocket.md](../../../docs/websocket.md)。返回[组五 README](README.md)。
 
 ## 一、定位：一条连接 + 一套事件语义
 
@@ -59,4 +59,4 @@ Nanopilot 的 [`ServerFrame`](../../Nanopilot/src/lib/types.ts) 只认 4 个事�
 - **Finclaw（源码 fork）**：作为服务端，它继承的 websocket channel 也是旧版——若升级到新主干，协议帧变化要同步到它的 channel 实现；
 - **Nanopilot（外部客户端）**：要把对接从旧四事件升到完整协议，改动集中在 `_handleFrame` 增补事件分支、`send` 支持 typed envelope、加附件上传——**不动 nanobot 服务端一行**，只需客户端跟进协议。这印证了"外部客户端升级代价小、但要跟协议帧版本"的判断。
 
-**第三篇 → [03 WebUI 浏览器工作台](03-WebUI浏览器工作台.md)**：WebSocket 是协议契约，WebUI 是这套协议最完整的官方客户端参考实现。
+**接入链**：[01 Python SDK](01-Python-SDK.md) → [02 WebSocket] → [03 WebUI](03-WebUI浏览器工作台.md)：WebSocket 是协议契约，WebUI 是这套协议最完整的官方客户端参考实现。

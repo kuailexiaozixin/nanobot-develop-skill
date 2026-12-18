@@ -80,7 +80,7 @@ TranscriptionProviderSpec(
 
 **第 6 步 · 更新用户文档**：[configuration.md](../../../docs/configuration.md) 里加 `transcription.provider` 的可选值；实现细节留在本指南。
 
-## 两个实例的落点
+## 各实例覆盖
 
 - **Finclaw**：继承上游语音链路，未新增转写后端——它的适配重心在金融工具/技能层（[流程 6](../01-核心流程/06-Tools.md)、[拓展 6](06-Skill.md)）。
 - **Nanopilot**：浏览器扩展端不处理语音转写，语音能力取决于服务端 nanobot 配了什么 STT provider，客户端只发消息文本——它连的是协议，不碰转写实现。

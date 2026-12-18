@@ -1,6 +1,6 @@
 # 拓展 2 · Channel：怎么加一个新聊天通道（源码级）
 
-> **拓展链位置**：Extension Points 7 种的第 2 种。**源码级**——依据权威安装源码 `channels/base.py`、`registry.py`、`channels/plugin.py`、官方 `channel-package-guide.md`。运行时见[流程 1](../01-核心流程/01-Channel.md)。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `channels/base.py`、`registry.py`、`channels/plugin.py`、官方 `channel-package-guide.md`。运行时见[流程 1](../01-核心流程/01-Channel.md)。返回[总索引](../README.md)。
 
 ## 一、官方要求
 
@@ -53,9 +53,9 @@ nanobot/channels/<channel>/
 
 `test-suite/tests/channels/`：`test_channel_setup.py`（descriptor 契约、enabled 默认）、`test_channel_plugins.py`、`test_channel_contracts.py`、`test_websocket_application_boundary.py`。
 
-## 六、两实例覆盖
+## 六、各实例覆盖
 
-两个实例在这一拓展点的做法：
+各实例在这一拓展点的做法：
 
 - **Nanopilot 是"反向利用"**：不写 `ChannelPlugin`、不动 `channels/` 包。它让 nanobot 配置里启用现成的 WebSocket channel，自己在浏览器端实现这个 channel 的对端——`NanobotWsClient.connect()` 用 `ws://{host}:{port}{path}?client_id=browser-extension&token=...` 连上，`_handleFrame()` 消费服务端帧、`send(text)` 回发消息。从 nanobot 视角，它就是一个"通过 WebSocket 说话的 channel 用户"，无需新增适配器（[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）。
 - **Finclaw**：完全没碰 channel——它的改动集中在工具/技能层（[拓展 3](03-Tool.md)、[拓展 6](06-Skill.md)），聊天通道沿用上游全部适配器。

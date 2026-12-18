@@ -1,6 +1,6 @@
 # 拓展 5 · MCP：应用层基础设施而非 Loop 职责（源码级）
 
-> **拓展链位置**：Extension Points 7 种的第 5 种。**源码级**——依据权威安装源码 `config/schema.py` 的 `MCPServerConfig`（430）、`agent/tools/mcp.py`。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `config/schema.py` 的 `MCPServerConfig`（430）、`agent/tools/mcp.py`。返回[总索引](../README.md)。
 
 ## 一、官方要求
 
@@ -49,7 +49,7 @@ class MCPServerConfig(Base):
 
 `test-suite/tests/acp/test_session_mcp.py`、MCP 相关配置测试；配置预设见 [mcp-presets.md § Hosted Services](../../../docs/mcp-presets.md#hosted-services)、接入见 [configure-mcp-tools.md](../../../docs/guides/configure-mcp-tools.md)。
 
-## 六、两实例覆盖
+## 六、各实例均未用 MCP（及原因）
 
 都未涉及。
 

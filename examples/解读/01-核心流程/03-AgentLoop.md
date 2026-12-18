@@ -1,6 +1,6 @@
-# 流程 3 · AgentLoop：Loop Engineering 源码级剖析
+# 流程 3 · AgentLoop：调度层与 7-stage 执行层（源码级主场）
 
-> **流程链位置**：8 个环节的第 3 站，面向通道的一轮（turn）编排者。**本篇是源码级剖析**——依据技能第 0 步定位的权威安装源码（`agent/loop.py`），给出真实符号、行号、调用链与机制推演；行号随版本变动，以当场源码为准。上游＝[流程 2 入站](02-MessageBus入站.md)，下游＝[流程 4 Runner](04-AgentRunner.md)。静态代码视角见[领域 2 轮次编排](../02-代码领域/02-轮次编排.md)。
+> **流程链位置**：Core Flow 第 3 站，面向通道的一轮（turn）编排者。**本篇是 Loop 的源码级主场**——逐行剖析权威安装源码 `agent/loop.py` 的调度层（`run()`/per-session 队列）与执行层（7-stage 流水线），给真实符号、行号、调用链；行号随版本变动，以当场源码为准。**边界**：设计动机/心法见[组零 01 Loop 工程](../00-方法论统领/01-Loop工程与收敛控制.md)，模型侧迭代循环见[流程 4 Runner](04-AgentRunner.md)，静态装配视角见[领域 2 轮次编排](../02-代码领域/02-轮次编排.md)。上游＝[流程 2 入站](02-MessageBus入站.md)。
 
 ## 一、AgentLoop 到底负责什么（边界先行）
 
@@ -156,6 +156,14 @@ except (ArchiveError, ContextWindowExceededError):
 
 ## 五、并发、取消与恢复：Loop Engineering 的硬核
 
+### 5.0 工具并发契约与用户插话排队
+
+两个容易忽略、但对"循环正确性"至关重要的细节：
+
+**只读并发、写串行**。一轮里模型可能同时发出多个 tool call，`agent/tools/execution.py` 的批处理函数按 `concurrency_safe` 分批：标记为并发安全的工具（本质是无副作用的只读工具，`base.py` 里 `concurrency_safe = read_only and not exclusive`）连续聚成一批并行执行，其余工具各自成批串行（`execution.py:330` 的 `_partition_tool_batches`）——遇到一个非安全工具就切断当前批、它独占一批。这样只读的 `read_file`/`web_search` 能提速，而 `edit_file`/`exec` 不会并发写坏状态。这是"能力标记驱动调度"的最小实现（契约见[流程 6 Tools](06-Tools.md)、[拓展 3 Tool](../03-扩展类型/03-Tool.md)）。
+
+**用户插话排队并入后续轮**。`runner.py` 的 `drain_inputs()`（`:575`）在每次模型调用前排空注入消息（运行中用户新发的消息、子代理回填、后续请求），`admit_inputs()` 把它们并进上下文；日志里以 `[content hidden]` 脱敏预览。对应 `SessionInbox` 的 deferred/idle-only 轮次（第三节）——运行中的插话不打断当前模型调用，而是排队到下一个边界注入，与主流 coding agent "steering messages 先排队、并入后续调用"的做法一致（[流程 2 入站](02-MessageBus入站.md)）。
+
 ### 5.1 三层锁
 
 | 锁 | 粒度 | 作用 |
@@ -192,6 +200,21 @@ Runner 因工具迭代上限停下后，`record_iteration_limit(metadata, "max_i
 - **内容**：`finalize_content()` 让 hook 在落库前改写最终内容。
 
 `_run_context_snapshot()` 用 `asyncio.to_thread(deepcopy, messages)` 给 hook 一份隔离快照——hook 看到的是当轮消息，不污染主 transcript。测试落点 `test_hook_composite.py`、`test_runner_hooks.py`。
+
+## 六点五、用六要素审视 AgentLoop
+
+把一轮执行拆开看，AgentLoop + Runner 恰好覆盖了一个自主循环的六个要素——这是核对"Loop 该有哪些部件"的实用清单，也解释了各机制为什么要存在：
+
+| 要素 | nanobot 的落点 | 源码 |
+|---|---|---|
+| **目标** | 用户消息 + `GoalExecutionScope` 的完成条件 | `goal/runtime.py:22` |
+| **验收/停止** | `stop_reason` 判定（`completed`/`max_iterations`/`error`…） | `runner.py:292` |
+| **权限** | workspace scope（`workspace_scopes.for_turn`）、tool 能力标记 | Stage 4 / `tools/base.py:97` |
+| **预算** | `spec.max_iterations`、`context_window_tokens`、tool-result 截断 | `runner.py:258` |
+| **进度** | `Session` 双历史 + checkpoint、`last_consolidated` | `session/manager.py`、`turn_continuation.py` |
+| **推进方式** | `followup_requested` / `_continuation_prompt` / `CronService` 心跳 | `runner.py`、[流程 9](09-子代理与自动化.md) |
+
+**关键推论**：六要素里"进度"必须外置——`Session`/checkpoint 把状态写在工作区和 sqlite，而不是指望模型记住，这正是[流程 8](08-State.md)与[领域 14](../02-代码领域/14-会话恢复与长时运行.md)讲的"状态外置"；没有外置进度，续跑、取消恢复、跨会话目标都无从谈起。
 
 ## 七、Finclaw 如何在它那一版 Loop 上做修改
 

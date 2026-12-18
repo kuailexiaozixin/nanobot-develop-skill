@@ -1,6 +1,6 @@
 # Loop 工程与收敛控制：从裸循环到有状态循环
 
-> **组零第 2 篇**。剥开 nanobot 的外壳，它的内核是一段"模型判断下一步 → 程序执行 → 结果写回 → 模型再判断"的循环。本篇读 `agent/runner.py` 的真实循环，讲清一个裸循环要补上哪些工程才能跑长链路。返回[组零 README](README.md)。
+> **组零 · 概念层入口**。剥开 nanobot 的外壳，它的内核是一段"模型判断下一步 → 程序执行 → 结果写回 → 模型再判断"的循环。本篇讲**设计动机与心法**（为什么裸循环不够、收敛/恢复/预算是怎么回事）；**源码级逐行剖析在[流程 3 AgentLoop](../01-核心流程/03-AgentLoop.md)**（调度层与 7-stage 执行层），模型侧迭代循环在[流程 4 Runner](../01-核心流程/04-AgentRunner.md)。本篇只建立概念，细节按文内链接跳转。返回[组零 README](README.md)。
 
 ## 一、内核：nanobot 的 while 循环
 
@@ -63,9 +63,31 @@ nanobot 本身是"架子已搭全"的成熟实现，它给二开者的是**按�
 
 这也对应本解读集的结构：**先组一跑通数据流，再按需要进组二/组三**，不要求一次性读完。
 
-## 六、两实例怎么体现
+## 六、各实例怎么体现
 
 - **Finclaw**：完全继承 nanobot 的 Loop 状态机与收敛控制（`run`/`_process_message`/`_run_agent_loop` 一行没动），只在 `_register_default_tools()` 注入领域工具（[流程 3 第七节](../01-核心流程/03-AgentLoop.md)）——体现"最小循环不动、只扩能力目录"的纪律。
 - **Nanopilot**：在循环之外，用 `stream_end` 事件对齐这一环的流输出边界，`ServerFrame` 的 `delta`/`stream_end` 复刻观察回环（[流程 7](../01-核心流程/07-MessageBus出站.md)）——体现"不碰内核循环、只做协议对端"。
+- **ScholarPilot**：同样不动 Loop 引擎（`vendor/nanobot/nanobot/agent/loop.py` 逐字保留），但通过 `AgentHook` 扩展点挂 `ConsentHook` 做写操作同意门禁、通过 CLI App 扩展点加科研命令——体现"循环机制完全复用，只在 hook/扩展点叠加领域治理"（[实例 2 路线 C](../04-实例解读/02-扩展集成与协议对接.md)）。
 
-**下一篇 → [02 约束治理与安全边界](02-约束治理与安全边界.md)**：循环管"怎么推进"，治理管"哪些动作被允许"。
+## 七、两层循环与控制论视角
+
+理解 nanobot 的 Loop，有一个很好用的分层透镜：**外层是面向通道的一轮编排，内层是面向模型的迭代循环**。
+
+- **外层（AgentLoop）**：管"跨消息的一轮"——收消息、定 session/workspace scope、建上下文、挂 hook、投递回复。源码是 `agent/loop.py` 的 `run()` 常驻循环 + per-session 队列 + 7-stage 流水线（[流程 3](../01-核心流程/03-AgentLoop.md)）。
+- **内层（AgentRunner）**：管"一次请求里的反复思考-行动"——`_run_core`（`runner.py:502`）的 while 循环，受 `max_iterations`/`stop_reason` 约束（[流程 4](../01-核心流程/04-AgentRunner.md)）。
+
+**两层之外还有第三层**：`goal/runtime.py` 的 `GoalExecutionScope` 让 agent 跨多轮、乃至跨会话朝一个完成条件持续推进（[流程 12](../01-核心流程/12-持续目标与Goal运行时.md)）——对应"什么时候这一整件事算做完"。
+
+从控制论看，这三层构成闭环：**编排层是控制器**（读偏差、决定下一步）、**工具层是执行器**（`ToolResult`/`is_tool_error_result` 把动作结果送回）、**验证与收敛是传感器**（`stop_reason`/`_LengthRecoveryState` 测量"离完成还差什么"），而 `CronService`/heartbeat 是**让闭环自己转起来的心跳**（[流程 9](../01-核心流程/09-子代理与自动化.md)）。这个视角把散在各篇的机制串成一个整体——也是理解"为什么状态要外置到 Session/checkpoint、而不是留在上下文窗口里"的钥匙（[领域 14](../02-代码领域/14-会话恢复与长时运行.md)）。
+
+**能力边界（二开要警惕的）**：控制论里"传感器"要独立于"执行器"，否则同一盲点既导致错误、也看不见错误。nanobot 的完成判定恰恰是**自报式**的——`GoalExecutionScope.continuation_prompt()`（`goal/runtime.py:33`）提示模型"真的做完了就调 `update_goal` 的 `action='complete'`，做不到就用 `action='block''`；是否完成由执行者自己声明，`SubagentService`（`agent/subagent.py`）是通用派生工具、没有专门的独立验收角色。**所以拿 nanobot 做长任务，若要"独立验收"，得二开自己在 hook 或子代理层补一道**——这是现成骨架没给、需要你设计的缝。
+
+## 八、薄 Loop、厚 Control Plane
+
+把前面所有机制收成一个判断：**真正值钱的不是那段 while 循环，而是循环外面那层控制面**。
+
+nanobot 的 `_run_core`（[流程 4](../01-核心流程/04-AgentRunner.md)）剥到底就是"调模型→看工具调用→执行→回填→再来"——这段循环高度同质化、各家 agent 都差不多；而真正把它变成可靠工程的是循环外的东西：`AgentLoop` 的 7-stage、workspace scope 与权限（[02 约束治理](02-约束治理与安全边界.md)）、Session/checkpoint 的持久状态（[领域 14](../02-代码领域/14-会话恢复与长时运行.md)）、hook 观测面、失败恢复与模型降级（[04 可靠性工程](04-可靠性工程.md)）。**循环薄、控制面厚**——这条判断直接来自源码结构：`_run_core` 只有迭代/停止/恢复那点逻辑，真正复杂、真正决定可靠性的是循环外的状态、权限与副作用边界。
+
+这个视角给二开一个明确取舍：**别去改循环本身**（它薄、且易随上游变化），把领域能力压在控制面的现成缝里——Finclaw 加工具、Nanopilot 做协议对端、ScholarPilot 加 CLI App 与 hook（[各实例怎么体现](#六各实例怎么体现)），无一改 `_run_core`。这既是作品能独立升级的原因，也是"变化收在缝里"这条主线在 Loop 上的落点。
+
+**Loop 链**：[00 系统设计总览](00-系统设计总览.md) → [01 Loop 工程] → [02 约束治理](02-约束治理与安全边界.md)：循环管"怎么推进"，治理管"哪些动作被允许"。

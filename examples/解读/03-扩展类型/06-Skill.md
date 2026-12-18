@@ -1,6 +1,6 @@
 # 拓展 6 · Skill：五级发现与渐进加载（源码级）
 
-> **拓展链位置**：Extension Points 7 种的第 6 种。**源码级**——依据权威安装源码 `agent/skills.py`、`agent/skill_metadata.py`、`agent/skill_sources.py`。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `agent/skills.py`、`agent/skill_metadata.py`、`agent/skill_sources.py`。返回[总索引](../README.md)。
 
 ## 一、官方要求
 
@@ -28,13 +28,13 @@
 
 ## 五、数量口径说明
 
-有口径把"8 种拓展"算进 Skill 的四种投放途径（`.agents/skills/`、`workspace/skills/`、Agent Plugin 打包、内置 `nanobot/skills/`）——它们在原文里同属 Skill **一种**扩展点的四条路径（见[拓展组 README](../README.md)数量核对）。
+常见的口径出入来自把 Skill 的多条投放途径（`.agents/skills/`、`workspace/skills/`、Agent Plugin 打包、内置 `nanobot/skills/`）与扩展类型并列——它们在原文里同属 Skill 一种扩展点的多条路径（见[拓展组 README](../README.md)范围说明）。
 
 ## 六、测试落点
 
 `test-suite/tests/agent/test_context_source_hook.py`、`test-suite/tests/agent/test_skill*` 相关；`skill-creator` 内置技能可脚手架/校验/打包 `.skill`。
 
-## 七、两实例覆盖
+## 七、各实例里谁用了 Skill
 
 **Finclaw 两处具体适配**：
 

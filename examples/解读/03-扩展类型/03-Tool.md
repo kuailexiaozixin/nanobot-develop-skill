@@ -1,6 +1,6 @@
 # 拓展 3 · Tool：怎么加一个新工具（源码级）
 
-> **拓展链位置**：Extension Points 7 种的第 3 种。**源码级**——依据权威安装源码 `agent/tools/{base,registry,loader,context,execution}.py`。运行时见[流程 6](../01-核心流程/06-Tools.md)。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `agent/tools/{base,registry,loader,context,execution}.py`。运行时见[流程 6](../01-核心流程/06-Tools.md)。返回[总索引](../README.md)。
 
 ## 一、官方要求
 
@@ -45,11 +45,12 @@ class MyTool(Tool):
 
 `test-suite/tests/test_tool_contextvars.py`、`test_file_tool_toggle.py`、`tools/` 目录。
 
-## 七、两实例覆盖
+## 七、各实例覆盖
 
-两个实例在这一拓展点的做法截然不同：
+各实例在这一拓展点的做法截然不同：
 
 - **Finclaw 主战场**：在旧版 `_register_default_tools()` 里按两档注册领域工具——14 个核心无条件注册（`stock`/`financials`/`indicators`/`news`/`screener`/`watchlist`/`documents`），12 个重依赖用 `try/except ImportError` 降级；工具实现 `Tool` 基类四件套（`name`/`description`/`parameters`/`execute`），`WatchlistTool` 把领域状态落 `WATCHLIST.md`（见[流程 3 第七节](../01-核心流程/03-AgentLoop.md)、[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）。
 - **Nanopilot 未用**：它不往服务端注册工具——作为外部客户端，能力边界由协议允许的事件决定，加工具得改服务端，那超出它的范围。
+- **ScholarPilot 声明式注册**：[research_ext/tools/](../../ScholarPilot/research_ext/research_ext/tools/) 的 16 个科研工具（paper_search/literature_search/record_experiment_result/research_figure 等）全部实现 `Tool` 契约，用 `@tool_parameters(_PARAMETERS)` 声明 JSON Schema、`create(ctx: ToolContext)` 声明式构造、`read_only` 标记副作用；与 Finclaw 在 loop 里手工 `register` 相比，这是走工具发现机制的另一种注册法（见[实例 2](../04-实例解读/02-扩展集成与协议对接.md)）。
 
 **拓展链**：[拓展 2 Channel](02-Channel.md) → [拓展 3 Tool] → [拓展 4 Agent Plugin](04-Agent-Plugin.md)。

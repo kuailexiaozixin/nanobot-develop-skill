@@ -1,6 +1,6 @@
 # Python SDK：进程内嵌入（源码级）
 
-> **组五第 1 篇**。第三条接入路线：不 fork 源码、不走网络协议，而是把 nanobot 当 Python 库 `import` 进来，在**同一个进程里**跑 agent。**源码级**——依据权威安装源码 `nanobot.py`（facade）、`sdk/{clients,runtime,streaming,types}.py`。返回[组五 README](README.md)。
+> **接入与集成 · Python SDK**。第三条接入路线：不 fork 源码、不走网络协议，而是把 nanobot 当 Python 库 `import` 进来，在**同一个进程里**跑 agent。**源码级**——依据权威安装源码 `nanobot.py`（facade）、`sdk/{clients,runtime,streaming,types}.py`。返回[组五 README](README.md)。
 
 ## 一、定位：SDK 是"进程内 facade"
 
@@ -59,9 +59,9 @@ SDK 把内部能力封装成三个客户端（对应 [python-sdk.md § Session, 
 
 SDK 往外暴露 hook 注册（`hooks=` 参数），可挂审计、流式 token、最终内容后处理（`finalize_content`，见[流程 3 第六节](../01-核心流程/03-AgentLoop.md)）。宿主还能注册 per-turn runtime context provider 与轮次持久化回调——前者带宿主路由数据、不持久化、须按防注入范例处理；后者按序执行、异常抑制。这些是"SDK 作为库被宿主导入"时的集成契约。
 
-## 七、两实例怎么体现
+## 七、各实例怎么体现
 
 - **Finclaw**：它 fork 的是 loop/server 层，没用 SDK facade——但 SDK 复用的 `AgentLoop.from_config` 正是 Finclaw 改造的那条装配线；理解 SDK 有助于理解"fork 改 loop 会影响所有入口"。
 - **Nanopilot**：走 WebSocket 路线、完全不经 SDK；但它客户端的 `SessionManager`/事件回调，在概念上对应 SDK 的 `SessionClient`/`StreamEvent`——一个是进程内类型化版本，一个是浏览器端 TS 复刻。
 
-**下一篇 → [02 WebSocket 服务端协议](02-WebSocket服务端协议.md)**：SDK 是进程内嵌入，WebSocket 是跨进程/跨语言的线上契约。
+**接入链**：[01 Python SDK] → [02 WebSocket 服务端协议](02-WebSocket服务端协议.md)：SDK 是进程内嵌入，WebSocket 是跨进程/跨语言的线上契约。

@@ -1,6 +1,6 @@
 # 拓展 7 · CLI App：catalog、安装器与 skills-only 插件（源码级）
 
-> **拓展链位置**：Extension Points 7 种的最后一种。**源码级**——依据权威安装源码 `apps/cli/{service,discovery}.py`、`agent/tools/{cli_apps,cli_apps_config}.py`、`config/schema.py`。收尾承载 [architecture.md § Testing and Verification](../../../docs/architecture.md#testing-and-verification)。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `apps/cli/{service,discovery}.py`、`agent/tools/{cli_apps,cli_apps_config}.py`、`config/schema.py`。收尾承载 [architecture.md § Testing and Verification](../../../docs/architecture.md#testing-and-verification)。返回[总索引](../README.md)。
 
 ## 一、官方要求
 
@@ -51,8 +51,8 @@ catalog 与安装的管理中心：
 
 常用：`pytest ... -v`、`ruff check nanobot/`、`cd webui && bun run test`、`bun run build`。用户向流程优先走真实入口（CLI/HTTP/WebSocket/chat channel/打包 import）至少验证一条。本地实测见 `test-suite/tests/cli_apps/`、`test-suite/tests/cli/`。
 
-## 六、两实例覆盖
+## 六、各实例覆盖
 
-都未涉及——CLI App 是较新的 Apps 机制。
+ScholarPilot 是唯一用到这个拓展点的实例，而且是**继承覆写式**的教科书案例：[apps/cli/research.py](../../ScholarPilot/vendor/nanobot/nanobot/apps/cli/research.py) 的 `ResearchCliAppManager(RegistryManager)` 继承 nanobot 的 `CliAppManager`，覆写 `catalog()` 把在线目录换成内置 `research_catalog.json`，`_manifest_source()`/`_trust_registry()` 返回自建 `"research-workbench"` 信任源，`run()` 对 draw.io 导出加 `is_path_within` 路径门禁与 mtime 校验——**改步骤不改骨架**，`super().run()` 保留通用执行（见[实例 2](../04-实例解读/02-扩展集成与协议对接.md)、[实例 3](../04-实例解读/03-安全与认证.md)）。Finclaw/Nanopilot 都未用（前者早于该机制、后者是纯协议客户端）。
 
-**Extension Points 七种闭合**（Provider → Channel → Tool → Agent Plugin → MCP → Skill → CLI App）。下一步看两个真实实例怎么选用这些缝 → [实例解读组](../04-实例解读/README.md)。
+**拓展链**：[拓展 6 Skill](06-Skill.md) → [拓展 7 CLI App] → 下一步看各实例怎么选用这些缝 → [实例解读组](../04-实例解读/README.md)。

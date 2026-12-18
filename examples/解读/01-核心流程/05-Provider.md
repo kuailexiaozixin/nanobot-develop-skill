@@ -1,6 +1,6 @@
 # 流程 5 · Provider：模型后端与选择路由（源码级）
 
-> **流程链位置**：8 个环节的第 5 站，Runner 的左右手之一。上游/下游＝[流程 4 Runner](04-AgentRunner.md)。**源码级**——依据权威安装源码 `providers/registry.py`、`providers/routing.py`。扩展写法见[拓展 1](../03-扩展类型/01-Provider.md)。
+> **流程链位置**：Core Flow 第 5 站，Runner 的左右手之一。上游/下游＝[流程 4 Runner](04-AgentRunner.md)。**源码级**——依据权威安装源码 `providers/registry.py`、`providers/routing.py`。扩展写法见[拓展 1](../03-扩展类型/01-Provider.md)。
 
 ## 一、职责
 
@@ -54,7 +54,7 @@ Provider 选择由配置与 `resolve_provider_route()` 决定，不是硬编码�
 - **用已有后端、只改模型**：设 `model` / `model_preset` 即可，`resolve_provider_route()` 会按 keywords 匹配 provider、按 `request_apis` 选 adapter；OpenAI 兼容的服务商大多只需加一条 `ProviderSpec`。
 - **接真正的新后端**：走标准两步——`providers/registry.py` 的 `PROVIDERS` 加 `ProviderSpec`（name/keywords/env_key/request_apis/backend），`config/schema.py` 加对应配置字段；只有通用 `openai_compat` 后端不够时才写专用 adapter（[拓展 1](../03-扩展类型/01-Provider.md)）。
 
-两个实例都没新增 provider：Finclaw 沿用 nanobot 的 provider 层、把钱花在工具层；Nanopilot 根本不碰服务端 provider——它经 WebSocket 把用户消息送进 nanobot，由 nanobot 自己选模型，客户端只按 `ready`/`delta`/`stream_end` 消费结果。
+各实例都没新增 provider：Finclaw 沿用 nanobot 的 provider 层、把钱花在工具层；Nanopilot 根本不碰服务端 provider——它经 WebSocket 把用户消息送进 nanobot，由 nanobot 自己选模型，客户端只按 `ready`/`delta`/`stream_end` 消费结果。
 
 ## 源码核对基准
 

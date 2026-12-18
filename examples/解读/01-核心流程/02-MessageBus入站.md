@@ -1,6 +1,6 @@
 # 流程 2 · MessageBus 入站：消息如何进入 agent 核心（源码级）
 
-> **流程链位置**：8 个环节的第 2 站，上游＝[流程 1 Channel](01-Channel.md)，下游＝[流程 3 AgentLoop](03-AgentLoop.md)。**源码级**——依据权威安装源码 `bus/events.py`、`bus/queue.py`。数据结构细节见[领域 1](../02-代码领域/01-消息事件与队列.md)。
+> **流程链位置**：Core Flow 第 2 站，上游＝[流程 1 Channel](01-Channel.md)，下游＝[流程 3 AgentLoop](03-AgentLoop.md)。**源码级**——依据权威安装源码 `bus/events.py`、`bus/queue.py`。数据结构细节见[领域 1](../02-代码领域/01-消息事件与队列.md)。
 
 ## 一、这一环做什么
 

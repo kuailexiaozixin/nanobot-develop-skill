@@ -511,7 +511,7 @@ return {"active": False}
 - **想把 Goal 换成自己的实现**：替换 `builtin_assembly=install_goal` 这个注入点（`nanobot.py:157` / `cli/agent.py:280` / `cli/gateway_runtime.py:638`），实现 `ExecutionPolicy` 协议即可，原装配件可以整组退役。
 - **想让目标跨会话**：注意 `MAX_GOAL_OBJECTIVE_CHARS` 的上限与 `goal_state` 落在**会话元数据**里这一事实——跨会话需要另设存储，Goal 本身不提供。
 
-## 十二、两实例怎么体现
+## 十二、各实例怎么体现
 
 - **Finclaw**：Goal 机制原样继承，不动一行。它的差异落在**目标文本的实例化**——按模板第 2 条（Self-contained），目标里要写清仓库根、分支、交付物形态；换品牌时把这部分跟着换，而不是写"如上所述"。另外 `/help` 列表里 `/goal` 的图标与文案随品牌调整，但**目标状态的机读字段（`status`/`objective`/`ui_summary`/`recap`）不能动**——WebUI 与 SDK 都按这些字段消费（见[实例 2 扩展集成与协议对接](../04-实例解读/02-扩展集成与协议对接.md)）。
 - **Nanopilot**：客户端**不实现任何目标逻辑**。目标声明、持久化、续跑判定全在服务端；客户端只订阅 WS 的 `goal_state` 事件渲染目标条与"取消目标"按钮，点击后发的仍是一条 `/cancel_goal` 命令，由服务端 `CommandRouter` 裁决。**目标语义只有一处实现**——这与它对命令表的处理是同一条原则（见[流程 11 第七节](11-命令路由与斜杠指令.md)）。

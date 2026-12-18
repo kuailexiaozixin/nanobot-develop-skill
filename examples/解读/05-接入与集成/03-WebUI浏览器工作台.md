@@ -1,6 +1,6 @@
 # WebUI 浏览器工作台：协议最完整的官方客户端（源码级）
 
-> **组五第 3 篇**。路线三的"另一面"：WebUI 既是给用户用的浏览器工作台，也是 [02 WebSocket 协议](02-WebSocket服务端协议.md) **最完整的官方参考客户端**。对二开的价值不在 UI 操作，而在它怎么把三大接入面串成一个宿主、怎么处理 workspace 边界与共享访问。**源码级**——依据权威安装源码 `webui/` 与 [webui.md](../../../docs/webui.md)。返回[组五 README](README.md)。
+> **接入与集成 · WebUI 浏览器工作台**。路线三的"另一面"：WebUI 既是给用户用的浏览器工作台，也是 [02 WebSocket 协议](02-WebSocket服务端协议.md) **最完整的官方参考客户端**。对二开的价值不在 UI 操作，而在它怎么把三大接入面串成一个宿主、怎么处理 workspace 边界与共享访问。**源码级**——依据权威安装源码 `webui/` 与 [webui.md](../../../docs/webui.md)。返回[组五 README](README.md)。
 
 ## 一、定位：WebUI 是 gateway 的宿主界面
 
@@ -9,7 +9,7 @@
 - SDK 是进程内库、WebSocket 是线上协议；
 - WebUI 是**跑在 gateway 上的官方客户端**，把协议的全套能力（多会话、流式、推理、附件、apps/skills/automations）用浏览器呈现出来。
 
-所以想给自己的客户端对齐协议，WebUI 是最好的参照——它用的就是[02 篇](02-WebSocket服务端协议.md)那套完整事件，而不是 Nanopilot 的旧四事件子集。
+所以想给自己的客户端对齐协议，WebUI 是最好的参照——它用的就是[WebSocket 服务端协议](02-WebSocket服务端协议.md)那套完整事件，而不是 Nanopilot 的旧四事件子集。
 
 ## 二、客户端契约：能力协商与版本对齐
 
@@ -45,9 +45,10 @@ WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../doc
 
 [webui.md Activity, Previews, and Subtasks](../../../docs/webui.md#activity-previews-and-subtasks) 对应协议的观测事件：上下文用量、文件/图表预览、模型失败提示（`turn_end outcome:failed`）、委派子任务——把[组零·可靠性](../00-方法论统领/04-可靠性工程.md)的 `EventSink` 事件流渲染成人能看的界面。源码 `webui/context_observer.py`、`active_dialogue_feed.py`（后者 `access_denied` 事件，`:128`）。
 
-## 七、两实例怎么体现
+## 七、各实例怎么体现
 
 - **Finclaw（源码 fork）**：它 fork 的旧版不含当前 WebUI 的 typed envelope/二进制附件/能力协商——若二开需要图形界面，得整体跟进 WebUI 前端（`web/dist/`）与 `webui/` 后端协议代码，代价高于纯后端工具注入。
 - **Nanopilot（外部客户端）**：它是"WebUI 的极简替代品"——只实现了侧栏 + 快捷问答 + 旧四事件。要对齐 WebUI 的完整体验，缺口正是[02 篇](02-WebSocket服务端协议.md)列的那些事件与 typed envelope。WebUI 在这里是**Nanopilot 进阶的参照蓝图**。
+- **ScholarPilot（vendor 深改）**：它不替代 WebUI，而是**把 WebUI 改造成科研工作台**——在 vendor 的 `webui/` 里自建 `figure_api.py`/`figure_host.py`(1143 行)/`library_wiki.py`/`demo_quota.py` 等接口，多阶段 Docker 构建把 React `dist/` 拷进 `nanobot/web/dist/`（见[实例 5](../04-实例解读/05-交付与升级.md)）。它是"WebUI 作为宿主、在此之上长出新界面"的完整范例。
 
-**组五收尾** → 三条接入路线（SDK / WebSocket / WebUI）解读完毕，回到[总索引](../README.md)。
+**接入链**：[02 WebSocket 协议](02-WebSocket服务端协议.md) → [03 WebUI] → [04 ACP](04-ACP协议接入.md)：各接入路线解读完毕，回到[总索引](../README.md)。

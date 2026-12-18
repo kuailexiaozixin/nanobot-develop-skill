@@ -1,6 +1,6 @@
 # 拓展 4 · Agent Plugin：v1 包与指纹校验（源码级）
 
-> **拓展链位置**：Extension Points 7 种的第 4 种。**源码级**——依据权威安装源码 `agent/plugins.py`、`config/schema.py` 的 `MCPServerConfig`。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `agent/plugins.py`、`config/schema.py` 的 `MCPServerConfig`。返回[总索引](../README.md)。
 
 ## 一、官方要求
 
@@ -42,8 +42,8 @@ CLI App 的安装器会写一个"只含 skills 的 Agent Plugin"（见[拓展 7]
 
 `test-suite/tests/apps/`、`test-suite/tests/cli_apps/`。
 
-## 七、两实例覆盖
+## 七、各实例覆盖
 
-都未用：Finclaw 直接改源码、Nanopilot 独立扩展。Agent Plugin 是较新的声明式分发机制，两实例相对它"旧"。
+都未用：Finclaw 直接改源码、Nanopilot 独立扩展。Agent Plugin 是较新的声明式分发机制，各实例相对它"旧"。
 
 **拓展链**：[拓展 3 Tool](03-Tool.md) → [拓展 4 Agent Plugin] → [拓展 5 MCP](05-MCP.md)。

@@ -1,6 +1,6 @@
 # 组二 · 代码领域（Main Files 六 Area）
 
-> 本组逐一阐述官方 [architecture.md](../../../docs/architecture.md) Main Files 表列的 6 个 Area——运行时代码按职责的静态切分。这是主线的第 2 组，讲"静态代码 + 测试落点"，并把 Config/Paths、Memory/Sessions、Context Budgets、Loop vs Runner 等深度机制融入对应篇。返回[总索引](../README.md)。
+> 本组逐一阐述官方 [architecture.md](../../../docs/architecture.md) Main Files 表列的各 Area——运行时代码按职责的静态切分。本组讲"静态代码 + 测试落点"，并把 Config/Paths、Memory/Sessions、Context Budgets、Loop vs Runner 等深度机制融入对应篇。返回[总索引](../README.md)。
 
 承接[组一 核心流程](../01-核心流程/README.md)，六个领域与八环节一一映射：
 
@@ -26,4 +26,4 @@
 
 **按层次读**：⑥ 之前先读 [09 提示词模板](09-提示词模板与软约束面.md)（软约束从哪来）与 [10 上下文来源](10-上下文来源与图谱.md)（上下文从哪来）——它们解释了 ④ 装配的两头。
 
-**下一组 → [组三 扩展类型](../03-扩展类型/README.md)**：知道了代码落盘，看哪些位置允许外部插入。
+**主线交棒 → [组三 扩展类型](../03-扩展类型/README.md)**：知道了代码落盘，看哪些位置允许外部插入。

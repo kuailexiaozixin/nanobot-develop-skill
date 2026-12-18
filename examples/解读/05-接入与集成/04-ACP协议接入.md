@@ -1,10 +1,10 @@
 # 05 接入与集成 04 · ACP 协议接入：让编辑器把 nanobot 当成一个 Agent 后端
 
-> **接入链位置**：接入与集成组第 4 篇，源码 `nanobot/acp/` 子包 + `cli/commands.py` 的 `acp` 命令。**源码级**——依据权威安装源码，给出真实符号、行号与机制推演；行号随版本变动，以当场源码为准。ACP（Agent Client Protocol）把 nanobot 变成**编辑器里的一个 agent 后端**：编辑器负责界面，nanobot 负责推理和工具执行。本组前三篇见 [01 Python SDK](01-Python-SDK.md)、[02 WebSocket 服务端协议](02-WebSocket服务端协议.md)、[03 WebUI 浏览器工作台](03-WebUI浏览器工作台.md)。返回[总索引](../README.md)。
+> **接入链位置**：接入与集成组，源码 `nanobot/acp/` 子包 + `cli/commands.py` 的 `acp` 命令。**源码级**——依据权威安装源码，给出真实符号、行号与机制推演；行号随版本变动，以当场源码为准。ACP（Agent Client Protocol）把 nanobot 变成**编辑器里的一个 agent 后端**：编辑器负责界面，nanobot 负责推理和工具执行。本组前三篇见 [01 Python SDK](01-Python-SDK.md)、[02 WebSocket 服务端协议](02-WebSocket服务端协议.md)、[03 WebUI 浏览器工作台](03-WebUI浏览器工作台.md)。返回[总索引](../README.md)。
 
 ## 一、ACP 和前三条接入路线有什么不一样
 
-前三条路线里，**界面都是 nanobot 自己画的**：
+前面那些路线里，**界面都是 nanobot 自己画的**：
 
 - Python SDK 把 agent 嵌进你的程序，界面你自己写；
 - WebSocket 服务端定义了线协议，但 `delta` / `stream_end` 这些帧是 nanobot 自己定的；
@@ -391,9 +391,9 @@ python -m pytest test-suite/tests/acp -q
 - 想放开某个会话选项 → 同时改 `_session_setup()`、`v1.py` / `v2.py` 的参数签名和 `_Handshake` 的拒绝分支，三处必须一起动；
 - 想加第三个协议版本 → `run_protocol()` 的 `supported` 列表 + `_Handshake.initialize()` 分支 + 一个新的适配器文件，**不要动 `agent.py`**。
 
-**两实例怎么体现**：
+**各实例怎么体现**：
 
-- Finclaw 走的是"改内核缝"路线——它直接在 loop 里注入领域工具（见[实例 2 扩展与协议对接](../04-实例解读/02-扩展集成与协议对接.md)）；ACP 提供的是"不改内核、换接入面"的第四条路，两者正好构成对照。
+- Finclaw 走的是"改内核缝"路线——它直接在 loop 里注入领域工具（见[实例 2 扩展与协议对接](../04-实例解读/02-扩展集成与协议对接.md)）；ACP 提供的是"不改内核、换接入面"的另一条路，两者正好构成对照。
 - Nanopilot 自己实现了一套 WebSocket 帧协议（同上实例篇）；ACP 则说明**当协议由外部定义时，该把适配层放在哪里**——`v1.py` / `v2.py` 就是答案：线格式只活在适配器里，会话逻辑一行不改。
 
-**本篇收束**：接入组四条路线到此讲全——进程内 SDK、自定义 WebSocket、自带 WebUI、外部定义的 ACP。四条路共用同一个 Nanobot 内核，差别只在"界面是谁的、协议是谁定的"。返回[总索引](../README.md)。
+**接入链闭合**：[01 SDK](01-Python-SDK.md) → [02 WebSocket](02-WebSocket服务端协议.md) → [03 WebUI](03-WebUI浏览器工作台.md) → [04 ACP]：各路共用同一个 Nanobot 内核，差别只在"界面是谁的、协议是谁定的"。返回[总索引](../README.md)。

@@ -1,6 +1,6 @@
 # 流程 6 · Tools：工具执行与安全边界（源码级）
 
-> **流程链位置**：8 个环节的第 6 站，Runner 的左右手。**源码级**——依据权威安装源码 `agent/tools/{base,registry,loader,execution,context}.py`。上游＝[流程 4 Runner](04-AgentRunner.md)，扩展写法见[拓展 3](../03-扩展类型/03-Tool.md)。
+> **流程链位置**：Core Flow 第 6 站，Runner 的左右手。**源码级**——依据权威安装源码 `agent/tools/{base,registry,loader,execution,context}.py`。上游＝[流程 4 Runner](04-AgentRunner.md)，扩展写法见[拓展 3](../03-扩展类型/03-Tool.md)。
 
 ## 一、职责
 

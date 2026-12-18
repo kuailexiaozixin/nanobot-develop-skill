@@ -1,6 +1,6 @@
 # 流程 7 · MessageBus 出站：回复如何投递（源码级）
 
-> **流程链位置**：8 个环节的第 7 站，[流程 2 入站](02-MessageBus入站.md)的回程。上游＝[流程 3 Loop](03-AgentLoop.md)的 respond stage，下游＝[流程 1 Channel](01-Channel.md) 投递给用户。**源码级**——依据权威安装源码 `bus/queue.py`、`agent/turn_delivery.py`。数据结构见[领域 1](../02-代码领域/01-消息事件与队列.md)。
+> **流程链位置**：Core Flow 第 7 站，[流程 2 入站](02-MessageBus入站.md)的回程。上游＝[流程 3 Loop](03-AgentLoop.md)的 respond stage，下游＝[流程 1 Channel](01-Channel.md) 投递给用户。**源码级**——依据权威安装源码 `bus/queue.py`、`agent/turn_delivery.py`。数据结构见[领域 1](../02-代码领域/01-消息事件与队列.md)。
 
 ## 一、职责
 

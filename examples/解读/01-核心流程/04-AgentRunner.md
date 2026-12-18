@@ -1,6 +1,6 @@
 # 流程 4 · AgentRunner：模型—工具对话循环源码级剖析
 
-> **流程链位置**：8 个环节的第 4 站，面向模型的循环。**源码级剖析**——依据权威安装源码 `agent/runner.py`。它把一次 `AgentRunSpec` 跑成一个 `AgentRunResult`，处理流式、推理、工具调用、迭代上限、长度恢复、空响应重试。上游＝[流程 3 Loop](03-AgentLoop.md)，左右手＝[流程 5 Provider](05-Provider.md)/[流程 6 Tools](06-Tools.md)。静态视角见[领域 3](../02-代码领域/03-模型工具对话循环.md)。
+> **流程链位置**：Core Flow 第 4 站，面向模型的循环。**源码级剖析**——依据权威安装源码 `agent/runner.py`。它把一次 `AgentRunSpec` 跑成一个 `AgentRunResult`，处理流式、推理、工具调用、迭代上限、长度恢复、空响应重试。上游＝[流程 3 Loop](03-AgentLoop.md)，左右手＝[流程 5 Provider](05-Provider.md)/[流程 6 Tools](06-Tools.md)。静态视角见[领域 3](../02-代码领域/03-模型工具对话循环.md)。
 
 ## 一、契约：AgentRunSpec → AgentRunResult
 
