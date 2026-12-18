@@ -16,25 +16,25 @@ class CliAppsToolConfig(Base):
     catalog_ttl_seconds: int = Field(default=3600, ge=60, le=86_400)
 ```
 
-挂在 `ToolsConfig.cli_apps`（schema.py:471）。三个超时/TTL 都有边界校验。
+挂在 `ToolsConfig.cli_apps`（schema.py）。三个超时/TTL 都有边界校验。
 
-## 三、`CliAppManager`（apps/cli/service.py:424）
+## 三、`CliAppManager`（apps/cli/service.py）
 
 catalog 与安装的管理中心：
-- `_fetch_registry()` / `_fetch_registry_async()`（491/512）+ `_cached_registry()`（445）+ `_cache_within_ttl()`（488）：从 registry 拉 catalog、带 TTL 缓存；
-- `catalog()`（547）/ `get_app()`（606）：查询目录/单个 app；
-- `installed_names()`（467）/ `_load_installed()`/`_save_installed()`（458/463）：本地已安装清单；
-- **写 skills-only 插件**：`_skill_name()`（215）/`_plugin_skill_relative_path()`（222）/`cli_app_skill_relative_path()`（227）/`managed_plugin_owners()`（471）——安装器为 CLI App 生成只含 skills 的 Agent Plugin（呼应官方要求）；
-- **卸载逆操作**：`_pip_uninstall_args_from_command()`（265）从安装命令反推 pip uninstall 参数——安装创建的依赖卸载时清理（对齐项目的卸载原则）；
-- `_safe_skill_path()`（381）+ `_brand_payload()`（336）：路径/品牌校验。
+- `_fetch_registry()` / `_fetch_registry_async()`+ `_cached_registry()`+ `_cache_within_ttl()`：从 registry 拉 catalog、带 TTL 缓存；
+- `catalog()`/ `get_app()`：查询目录/单个 app；
+- `installed_names()`/ `_load_installed()`/`_save_installed()`：本地已安装清单；
+- **写 skills-only 插件**：`_skill_name()`/`_plugin_skill_relative_path()`/`cli_app_skill_relative_path()`/`managed_plugin_owners()`——安装器为 CLI App 生成只含 skills 的 Agent Plugin（呼应官方要求）；
+- **卸载逆操作**：`_pip_uninstall_args_from_command()`从安装命令反推 pip uninstall 参数——安装创建的依赖卸载时清理（对齐项目的卸载原则）；
+- `_safe_skill_path()`+ `_brand_payload()`：路径/品牌校验。
 
-`discovery.py`（14）`catalog_command_available()` 只做"catalog 展示用的短期可用性探测，绝不用于运行命令"——源码注释明确这个边界。
+`discovery.py``catalog_command_available()` 只做"catalog 展示用的短期可用性探测，绝不用于运行命令"——源码注释明确这个边界。
 
-## 四、工具：`CliAppsTool`（tools/cli_apps.py:46）
+## 四、工具：`CliAppsTool`（tools/cli_apps.py）
 
-- 继承 `Tool`，`config_cls()` 返回 `CliAppsToolConfig`、`enabled(ctx)`（57）按配置开关、`create(ctx)`（61）工厂；
-- `execute()`（123）：通过受控 argv subprocess 运行已安装 CLI App；
-- `runtime_context_provider()`（106）+ `_provide_runtime_context()`（109）：把已安装列表注入运行时上下文（description 里列"Installed Settings CLI Apps"）；
+- 继承 `Tool`，`config_cls()` 返回 `CliAppsToolConfig`、`enabled(ctx)`按配置开关、`create(ctx)`工厂；
+- `execute()`：通过受控 argv subprocess 运行已安装 CLI App；
+- `runtime_context_provider()`+ `_provide_runtime_context()`：把已安装列表注入运行时上下文（description 里列"Installed Settings CLI Apps"）；
 - 强调"运行用户在 Settings 显式安装或 `@app` 附加的 CLI App"——显式授权边界。
 
 ## 五、收尾：Testing and Verification（[architecture.md § Testing and Verification](../../../docs/architecture.md#testing-and-verification) 末章）

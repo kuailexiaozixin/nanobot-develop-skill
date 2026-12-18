@@ -6,7 +6,7 @@
 
 在 `agent/tools/` 实现一个工具，或通过 plugin entry point 暴露；从这两处发现（`ToolLoader.discover()` + `_discover_plugins()`）。
 
-## 二、实现一个 `Tool`（base.py:75）
+## 二、实现一个 `Tool`（base.py）
 
 ```python
 class MyTool(Tool):
@@ -25,8 +25,8 @@ class MyTool(Tool):
 
 1. **工具行为是模型契约**：工具名、schema、错误信息保持稳定，除非有意改；
 2. **每请求状态用 contextvar**：`current_request_context()` 读状态，不在共享实例存（[流程 6](../01-核心流程/06-Tools.md)第五节）；
-3. **错误用 `ToolResult.error(...)`**：`is_tool_error_result()` 判定；老插件的 `set_context()` + `"Error:"` 前缀由 `_LegacyErrorPrefixTool`（loader.py:136）兼容，**新代码不用**；
-4. **参数无强制转换校验**：`validate_params()`（base.py:141）按 JSON Schema，数字字符串/类型不符即拒绝；MCP 用 server 原始 schema 独立校验；默认 draft 2020-12、不拉外部引用；历史中的原始 tool-call 参数不变。JSON Schema 整数含 2.0，内置工具在需索引处适配为 Python int。
+3. **错误用 `ToolResult.error(...)`**：`is_tool_error_result()` 判定；老插件的 `set_context()` + `"Error:"` 前缀由 `_LegacyErrorPrefixTool`（loader.py）兼容，**新代码不用**；
+4. **参数无强制转换校验**：`validate_params()`（base.py）按 JSON Schema，数字字符串/类型不符即拒绝；MCP 用 server 原始 schema 独立校验；默认 draft 2020-12、不拉外部引用；历史中的原始 tool-call 参数不变。JSON Schema 整数含 2.0，内置工具在需索引处适配为 Python int。
 
 ## 四、注册路径
 

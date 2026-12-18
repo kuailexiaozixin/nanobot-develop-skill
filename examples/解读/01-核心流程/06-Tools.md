@@ -6,22 +6,22 @@
 
 Tools 给 agent 提供文件、shell、web、MCP、cron 等能力。Runner 决定调用哪个工具、`execute_tool_calls()` 执行、结果喂回模型。工具从 `agent/tools/` 与 plugin entry point 发现。
 
-## 二、契约：`Tool` 与 `ToolResult`（base.py:58/75）
+## 二、契约：`Tool` 与 `ToolResult`（base.py）
 
 `Tool` 是 ABC，抽象成员：`name` / `description` / `parameters`(JSON Schema) / `execute()`；另有 `read_only` / `concurrency_safe` / `exclusive` 三个能力标记（影响 Runner 并发调度）、`enabled(ctx)` / `create(ctx)`（声明式构造）、`config_cls()`、`runtime_context_provider()`、`validate_params()`。
 
 `ToolResult(str)` 是"带错误语义的字符串"：`ToolResult.error(content, error_code=...)` 构造错误结果；`is_error` 标记供 `is_tool_error_result()` 判定。
 
-**Schema 层**（base.py:17）：`Schema.validate_json_schema_value()` 按 JSON Schema 校验参数——`execution.py`/Runner 在 execute 前调用，无强制类型转换。
+**Schema 层**（base.py）：`Schema.validate_json_schema_value()` 按 JSON Schema 校验参数——`execution.py`/Runner 在 execute 前调用，无强制类型转换。
 
 ## 三、注册与发现：`ToolRegistry` + `ToolLoader`
 
-- `ToolRegistry`（registry.py:24）：`_tools: dict[str, Tool]`、`register`/`unregister` 会清 `_cached_definitions`、`excluding(disabled)` 返回 `_AllowedTools` 视图（session 级禁用工具不污染全局注册表）、`get_runtime_context_providers()` 按工具名稳定顺序收集 provider。
-- `ToolLoader`（loader.py:24）：`discover()` 扫 `agent/tools/`、`_discover_plugins()` 扫 entry point、`load(ctx, registry, scope="core")` 装配。`_LegacyErrorPrefixTool`（loader.py:136）是兼容包装器，把老插件的 `set_context()` 与 `"Error:"` 前缀适配到新契约——**兼容只在加载层做，不污染核心**。
+- `ToolRegistry`（registry.py）：`_tools: dict[str, Tool]`、`register`/`unregister` 会清 `_cached_definitions`、`excluding(disabled)` 返回 `_AllowedTools` 视图（session 级禁用工具不污染全局注册表）、`get_runtime_context_providers()` 按工具名稳定顺序收集 provider。
+- `ToolLoader`（loader.py）：`discover()` 扫 `agent/tools/`、`_discover_plugins()` 扫 entry point、`load(ctx, registry, scope="core")` 装配。`_LegacyErrorPrefixTool`（loader.py）是兼容包装器，把老插件的 `set_context()` 与 `"Error:"` 前缀适配到新契约——**兼容只在加载层做，不污染核心**。
 
 Loop 的 `_register_default_tools()`（[领域 2](../02-代码领域/02-轮次编排.md)第三节）正是用 `ToolLoader().load(ctx, self.tools)` 声明式注册。
 
-## 四、执行：`execute_tool_calls()`（execution.py:45）
+## 四、执行：`execute_tool_calls()`（execution.py）
 
 Runner 调用的核心函数，关键机制：
 - `concurrent` 参数决定是否并发执行工具（Runner 传 `spec.concurrent_tools=True`）；

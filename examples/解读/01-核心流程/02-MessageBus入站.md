@@ -4,7 +4,7 @@
 
 ## 一、这一环做什么
 
-Channel 把平台消息翻译成 `InboundMessage`，`publish_inbound()` 投入入站队列；AgentLoop 的 `run()` 循环用 `consume_inbound()` 取出。Bus 是 producer（各 Channel）与 consumer（Loop）之间的解耦带。类注释（`queue.py:18`）明确："decouples chat channels from the agent core"。
+Channel 把平台消息翻译成 `InboundMessage`，`publish_inbound()` 投入入站队列；AgentLoop 的 `run()` 循环用 `consume_inbound()` 取出。Bus 是 producer（各 Channel）与 consumer（Loop）之间的解耦带。类注释（`queue.py`）明确："decouples chat channels from the agent core"。
 
 ## 二、源码契约：`InboundMessage`（events.py）
 
@@ -40,7 +40,7 @@ class InboundMessage:
 
 `__post_init__` 规范化 `message_id`：非 str 的 int 转成 str，bool/其他置 None——防止 metadata 污染。
 
-## 三、入站队列的实现（`queue.py:38`）
+## 三、入站队列的实现（`queue.py`）
 
 ```python
 async def publish_inbound(self, msg: InboundMessage) -> None:

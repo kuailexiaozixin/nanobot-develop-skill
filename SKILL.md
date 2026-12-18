@@ -76,6 +76,8 @@ python scripts/download_installer.py --auto            # 无人值守同步：�
 
 **本层源码落点**：WebUI 的 HTTP/WS 面承担设置读写、技能管理、自动化与本地触发、MCP 预置与其 OAuth、媒体签名与分段读取、CLI Apps、可选特性、以及 bootstrap/会话/命令/静态资源等 HTTP 路由，其中 `ws_http.py` 的 `GatewayHTTPHandler` 是集中式 HTTP 应用、`gateway_endpoint.py` 在同一监听端口上把 WebSocket 握手与 HTTP 应用分流、`gateway_services.py` 装配共享依赖，改后端 WebUI 行为按各模块职责定位；前端是独立源码树 `webui/`（Vite + React + TypeScript），构建产物 `nanobot/web/dist/` 由网关托管并随 wheel 分发，改前端行为按 `webui/README.md` 的 `Change a behavior` 表（行为 → 归属源码 → 起步验证）定位，通道自有界面在 `nanobot/channels/<name>/webui/`。
 
+**外壳式 UI 二开（不改前端源码）**：只需给 WebUI 加导航/菜单/品牌外框、又不想卷入 Vite 构建时，可把 `web/dist/` 当黑盒、用外部反向代理原样托管，在 `index.html` 的 `#root` 外注入 DOM（React 只接管 `#root`，其外稳定）；边界是仅适合外围 UI，改 React 内部行为仍需改源码重编译。注入点、hash 路由、静态白名单、必须代理的端点（`/api/*` + `/webui/bootstrap|terminal` + `/ws`）与代理前缀语义见 [解读集·WebUI 浏览器工作台 §外壳式 UI 二开](./examples/解读/05-接入与集成/03-WebUI浏览器工作台.md)。
+
 ### 第四层 · 声明式扩展（不改 Python 主程序）
 
 声明式扩展指不改 Python 主程序即可改变行为的能力：配置字段、MCP、Skill、Agent Plugin、CLI App、提示模板与自动化。MCP 三份各管一段：[mcp-presets.md](./docs/mcp-presets.md) 列托管服务与本地服务器的预置接入（Apps → MCP 图形配置，浏览器 OAuth 与 API key 两种凭据形态）；[configure-mcp-tools.md](./docs/guides/configure-mcp-tools.md) 说明向 agent 接入一个 MCP 服务器；[mcp-tools-for-ai-agents.md](./docs/guides/mcp-tools-for-ai-agents.md) 说明 MCP 工具与内建文件/shell/web/cron/图像/子代理工具如何并列暴露，含按需发现已连接服务器工具与管理对话框的工具检视。架构上 MCP 连接是应用层资产而非循环职责——这是二次开发最易误判的边界，具体源码落点见本层末。

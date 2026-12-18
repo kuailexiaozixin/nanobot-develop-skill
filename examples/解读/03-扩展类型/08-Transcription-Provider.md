@@ -13,7 +13,7 @@
 
 凭据仍放在 `providers.<provider>` 下——这样聊天 channel 和 WebUI 解析 API key/API base 的方式与聊天 provider 一致，不另起一套配置语义。
 
-## 注册表层：`TranscriptionProviderSpec`（registry.py:31）
+## 注册表层：`TranscriptionProviderSpec`（transcription_registry.py）
 
 一个 frozen dataclass，四个字段：
 
@@ -33,7 +33,7 @@ class TranscriptionProviderSpec:
 
 `TRANSCRIPTION_PROVIDERS` 是这些 spec 的元组；`_BY_NAME` / `_BY_ALIAS` 两个字典做索引，`get_transcription_provider()` / `resolve_transcription_provider()` 按名或别名解析——与 ProviderSpec 的 registry 模式同构。
 
-## 实现层：adapter 协议（registry.py:16）
+## 实现层：adapter 协议（transcription_registry.py）
 
 ```python
 class TranscriptionProviderAdapter(Protocol):

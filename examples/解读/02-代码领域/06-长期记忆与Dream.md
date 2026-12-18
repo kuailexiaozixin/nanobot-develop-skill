@@ -16,21 +16,21 @@
 | Dream 游标 | `memory/.dream_cursor`（`DREAM_CURSOR_PATH`, `_dream_cursor_file`） |
 | 引导身份 | `<workspace>/SOUL.md`/`USER.md`、`nanobot/templates/` |
 
-`MemoryStore.__init__`（memory.py:88）设 `memory_file`、dream cursor 文件；`_maybe_migrate_legacy_history()`（121）+ `_parse_legacy_history()`（160）把旧格式 `.cursor` 迁移到新日志。
+`MemoryStore.__init__`（memory.py）设 `memory_file`、dream cursor 文件；`_maybe_migrate_legacy_history()`+ `_parse_legacy_history()`把旧格式 `.cursor` 迁移到新日志。
 
 ## 三、`MemoryStore` 的核心机制
 
-- `read_memory()` / `write_memory()`（243/246）：读写 MEMORY.md；ContextBuilder 跳过模板占位内容（[领域 4](04-上下文构建.md)）；
-- `append_history(entry, ...)`（272）：追加带 `cursor` 的日志条目，`_next_cursor()`（367）递增；
-- `read_unprocessed_history(since_cursor)`（384）：读游标之后的条目——Dream 的输入；
-- `compact_history()`（388）：压缩日志，源码明确"保留 `cursor > last_dream_cursor` 的条目"（395-402）——Dream 未处理的不能丢；
-- 游标管理：`get/set_last_dream_cursor()`（465/471）、`get_latest_cursor()`（474）；
-- `build_dream_prompt()`（510）：从 `since_cursor` 构造 Dream 提示；
-- `git` property（110）：`GitStore`——Dream 变更可用 git 自动提交（可审计）。
+- `read_memory()` / `write_memory()`：读写 MEMORY.md；ContextBuilder 跳过模板占位内容（[领域 4](04-上下文构建.md)）；
+- `append_history(entry, ...)`：追加带 `cursor` 的日志条目，`_next_cursor()`递增；
+- `read_unprocessed_history(since_cursor)`：读游标之后的条目——Dream 的输入；
+- `compact_history()`：压缩日志，源码明确"保留 `cursor > last_dream_cursor` 的条目"——Dream 未处理的不能丢；
+- 游标管理：`get/set_last_dream_cursor()`、`get_latest_cursor()`；
+- `build_dream_prompt()`：从 `since_cursor` 构造 Dream 提示；
+- `git` property：`GitStore`——Dream 变更可用 git 自动提交（可审计）。
 
 `Consolidator`（memory.py 后半，含 1117/1145 的 `append_history` 调用）负责把会话历史摘要写入日志——Loop 的 `consolidate_history` 回调由它提供（[流程 3](../01-核心流程/03-AgentLoop.md)第四节）。
 
-## 四、`run_dream()` 执行流程（dream.py:26）
+## 四、`run_dream()` 执行流程（dream.py）
 
 ```python
 async with store.dream_lock:            # 串行化写入者
@@ -60,7 +60,7 @@ async with store.dream_lock:            # 串行化写入者
 4. **可审计**：`dream_content_diff()` + git `auto_commit`——记忆变更有 diff 和 commit sha（`DreamResult.commit_sha`）；
 5. **收尾**：`compact_history()` 压缩日志、`prune_dream_sessions()` 清理 Dream 临时会话。
 
-`DreamResult`（18）：`had_input`/`changed`/`error`/`commit_sha`——完整的可观测结果。
+`DreamResult`：`had_input`/`changed`/`error`/`commit_sha`——完整的可观测结果。
 
 ## 五、测试落点
 

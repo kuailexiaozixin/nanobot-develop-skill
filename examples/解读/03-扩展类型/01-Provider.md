@@ -6,7 +6,7 @@
 
 [architecture.md § Providers](../../../docs/architecture.md#providers) / [development.md § Adding an LLM Provider](../../../docs/development.md#adding-an-llm-provider) 的口径：加 `ProviderSpec` 到 `providers/registry.py` 的 `PROVIDERS`，加字段到 `config/schema.py` 的 `ProvidersConfig`；仅通用后端不够时才实现专用 adapter。
 
-## 二、`PROVIDERS` 的顺序即优先级（registry.py:268）
+## 二、`PROVIDERS` 的顺序即优先级（registry.py）
 
 ```python
 PROVIDERS: tuple[ProviderSpec, ...] = (
@@ -23,7 +23,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
 - 网关型（`is_gateway`，如 OpenRouter）靠顺序靠前来兜底路由任意模型；
 - 每个 spec 的 `keywords` 用于模型名匹配（`config.get_provider_name`）。
 
-## 三、`ProviderSpec` 必填与常用字段（registry.py:53）
+## 三、`ProviderSpec` 必填与常用字段（registry.py）
 
 - **必填**：`name` / `keywords` / `env_key` / `request_apis`（必填，声明适配器实现的格式）；
 - **常用**：`display_name`、`default_api_base`、`backend`、`is_gateway`、`is_local`、`detect_by_base_keyword`、`strip_model_prefix`、`model_overrides`、`supports_max_completion_tokens`、`responses`；

@@ -4,7 +4,7 @@
 
 ## 一、为什么普通轮次撑不住一个长任务
 
-先看默认行为。一条用户消息进 Loop，模型调工具、给答案、这轮结束。`max_tool_iterations`（默认 200，`config/schema.py:195-213`）是**预算上限**，不是持续机制：预算耗尽就 `stop_reason="max_iterations"`，任务悬在半空。
+先看默认行为。一条用户消息进 Loop，模型调工具、给答案、这轮结束。`max_tool_iterations`（默认 200，`config/schema.py`）是**预算上限**，不是持续机制：预算耗尽就 `stop_reason="max_iterations"`，任务悬在半空。
 
 长任务真正难的地方有三层：
 
@@ -26,7 +26,7 @@ nanobot 的解法很克制：**目标不交给模型解释，交给用户声明�
 
 ## 二、装配：install_goal 在应用入口做的四件事
 
-`goal/assembly.py:18` 的 `install_goal(sessions, bus, tools, commands) -> GoalExecutionPolicy` 是 Goal 功能的唯一装配点。它被作为 `builtin_assembly` 注入到三处应用入口：`nanobot.py:150-157`（SDK 门面）、`cli/agent.py:269-280`（CLI）、`cli/gateway_runtime.py:622-638`（网关）。**Goal 不是散落在各处的硬编码，而是一个可替换的装配件。**
+`goal/assembly.py` 的 `install_goal(sessions, bus, tools, commands) -> GoalExecutionPolicy` 是 Goal 功能的唯一装配点。它被作为 `builtin_assembly` 注入到三处应用入口：`nanobot.py`（SDK 门面）、`cli/agent.py`（CLI）、`cli/gateway_runtime.py`（网关）。**Goal 不是散落在各处的硬编码，而是一个可替换的装配件。**
 
 它做四件事：
 
@@ -44,7 +44,7 @@ def install_goal(
 
 **其一，注册命令。** `register_goal_command(commands)` 把 `/goal` 与 `/cancel_goal` 挂进路由（详见第四节）。
 
-**其二，把 Goal 状态排除在 generation 变更之外。** `sessions.exclude_generation_metadata(...)`（`session/manager.py:524`，注释"Register feature metadata that cannot cross a fork or reset"）登记的键集是 `GOAL_GENERATION_VOLATILE_KEYS`（`goal/runtime.py:17`）：
+**其二，把 Goal 状态排除在 generation 变更之外。** `sessions.exclude_generation_metadata(...)`（`session/manager.py`，注释"Register feature metadata that cannot cross a fork or reset"）登记的键集是 `GOAL_GENERATION_VOLATILE_KEYS`（`goal/runtime.py`）：
 
 ```python
 GOAL_GENERATION_VOLATILE_KEYS = frozenset({
@@ -56,21 +56,21 @@ GOAL_GENERATION_VOLATILE_KEYS = frozenset({
 
 **其三，注册两个工具，且不覆盖同名工具。** `if not tools.has(tool.name)` 这个判断让外部插件可以先注册同名工具并接管行为——这是 nanobot 的一贯扩展姿态（见[组三 03 Tool](../03-扩展类型/03-Tool.md)）。
 
-**其四，交还一个执行策略。** 返回的 `GoalExecutionPolicy(sessions.state)` 被 Loop 存进 `self.execution_policy`（`agent/loop.py:391`），随后每一轮都用它开一个作用域。
+**其四，交还一个执行策略。** 返回的 `GoalExecutionPolicy(sessions.state)` 被 Loop 存进 `self.execution_policy`（`agent/loop.py`），随后每一轮都用它开一个作用域。
 
 ## 三、状态层：goal_state 的字段与生命周期
 
 `session/goal_state.py` 是这个特性的"数据字典"，全部读函数都是**防御式**的——外部写进来的 metadata 可能不是 dict，可能缺字段，可能超长。
 
-| 符号 | 位置 | 作用 |
-|---|---|---|
-| `GOAL_STATE_KEY = "goal_state"` | `:7` | 元数据里的键名 |
-| `GOAL_COMMAND = "/goal"` | `:8` | 命令字面量 |
-| `MAX_GOAL_OBJECTIVE_CHARS = 4000` | `:9` | 目标正文长度上限 |
-| `read_goal_state(metadata)` | `:12` | 读出 dict；非 dict 一律返回 `None` |
-| `sustained_goal_active(metadata)` | `:17` | 仅 `status == "active"` 为真 |
-| `explicit_goal_requested(metadata)` | `:23` | 两条路任一命中即真：`goal_requested is True`，或 `original_command == "/goal"` |
-| `goal_state_runtime_lines(metadata)` | `:32` | 把目标渲染成注入上下文的文本行 |
+| 符号 | 作用 |
+|---|---|
+| `GOAL_STATE_KEY = "goal_state"` | 元数据里的键名 |
+| `GOAL_COMMAND = "/goal"` | 命令字面量 |
+| `MAX_GOAL_OBJECTIVE_CHARS = 4000` | 目标正文长度上限 |
+| `read_goal_state(metadata)` | 读出 dict；非 dict 一律返回 `None` |
+| `sustained_goal_active(metadata)` | 仅 `status == "active"` 为真 |
+| `explicit_goal_requested(metadata)` | 两条路任一命中即真：`goal_requested is True`，或 `original_command == "/goal"` |
+| `goal_state_runtime_lines(metadata)` | 把目标渲染成注入上下文的文本行 |
 
 ### 状态机
 
@@ -92,15 +92,15 @@ GOAL_GENERATION_VOLATILE_KEYS = frozenset({
 
 四个终态各自落库时写入的字段并不相同，这是有意的：
 
-- `create_goal`（`goal/tools.py:223-228`）写 `status="active"` / `objective` / `ui_summary` / `started_at`。
-- `update_goal(action="replace")`（`:321-329`）写 `status="active"` / 新 `objective` / `ui_summary` / `started_at` / `replaced_at` / `previous_objective`（旧目标原文）/ `recap`。**旧目标不删**——它留在 `previous_objective` 里，便于事后回看。
-- `update_goal(action="complete")`（`:342-343`）额外写 `completed_at`。
+- `create_goal`（`goal/tools.py`）写 `status="active"` / `objective` / `ui_summary` / `started_at`。
+- `update_goal(action="replace")`写 `status="active"` / 新 `objective` / `ui_summary` / `started_at` / `replaced_at` / `previous_objective`（旧目标原文）/ `recap`。**旧目标不删**——它留在 `previous_objective` 里，便于事后回看。
+- `update_goal(action="complete")`额外写 `completed_at`。
 - `update_goal(action="block")` 写 `ended_at` 但**不写** `completed_at`——"卡住"和"做完"在数据上必须可区分。
-- `/cancel_goal`（`goal/command.py:81-84`）写 `status="cancelled"` / `ended_at` / `recap="Cancelled by user."`。
+- `/cancel_goal`（`goal/command.py`）写 `status="cancelled"` / `ended_at` / `recap="Cancelled by user."`。
 
 ### 目标文本的截断
 
-`goal_state_runtime_lines`（`session/goal_state.py:32`）只对 `{active, blocked}` 两种状态输出，其余一律返回空列表。目标正文超长时截断并显式标注：
+`goal_state_runtime_lines`（`session/goal_state.py`）只对 `{active, blocked}` 两种状态输出，其余一律返回空列表。目标正文超长时截断并显式标注：
 
 ```python
 if len(objective) > MAX_GOAL_OBJECTIVE_CHARS:
@@ -113,7 +113,7 @@ if len(objective) > MAX_GOAL_OBJECTIVE_CHARS:
 
 ### `/goal`：只做改写，不做执行
 
-`goal/command.py:108` 的注册：
+`goal/command.py` 的注册：
 
 ```python
 def register_goal_command(router: CommandRouter) -> None:
@@ -125,11 +125,11 @@ def register_goal_command(router: CommandRouter) -> None:
     router.add_spec(BuiltinCommandSpec.localized("/cancel_goal", "circle-x"), after=GOAL_COMMAND)
 ```
 
-`input_command`（`command/router.py:104`）是个便利封装：它把 handler 包一层 `CommandInput`，然后**同时**登记 `exact(cmd)` 与 `prefix(f"{cmd} ")`。所以 `/goal` 裸写和 `/goal 干某事` 都会命中。
+`input_command`（`command/router.py`）是个便利封装：它把 handler 包一层 `CommandInput`，然后**同时**登记 `exact(cmd)` 与 `prefix(f"{cmd} ")`。所以 `/goal` 裸写和 `/goal 干某事` 都会命中。
 
-`add_spec(GOAL_COMMAND_SPEC, after="/model")`（`command/router.py:99`）把 `/goal` 插进帮助列表的 `/model` 之后——注意 `/goal` **不在**核心命令清单里（核心清单见[流程 11 第三节](11-命令路由与斜杠指令.md)），它是作为功能装配件额外挂上去的一条。
+`add_spec(GOAL_COMMAND_SPEC, after="/model")`（`goal/command.py`）把 `/goal` 插进帮助列表的 `/model` 之后——注意 `/goal` **不在**核心命令清单里（核心清单见[流程 11 第三节](11-命令路由与斜杠指令.md)），它是作为功能装配件额外挂上去的一条。
 
-命令本体 `cmd_goal`（`goal/command.py:30`）只做三件事：
+命令本体 `cmd_goal`（`goal/command.py`）只做三件事：
 
 ```python
 async def cmd_goal(ctx: CommandInput) -> CommandExpansion | OutboundMessage:
@@ -163,9 +163,9 @@ async def cmd_goal(ctx: CommandInput) -> CommandExpansion | OutboundMessage:
 
 | 键 | 用途 | 消费点 |
 |---|---|---|
-| `original_command="/goal"` | 防重入标记 | `explicit_goal_requested`（`session/goal_state.py:29`） |
+| `original_command="/goal"` | 防重入标记 | `explicit_goal_requested`（`session/goal_state.py`） |
 | `original_content` | 保留原始消息 | 审计与回放 |
-| `goal_requested=True` | **本轮由显式目标请求发起** | `agent/goal_permission.py:55` 的授权判定 |
+| `goal_requested=True` | **本轮由显式目标请求发起** | `agent/goal_permission.py` 的授权判定 |
 | `HIDDEN_HISTORY_META` | 标记为隐藏历史 | 上下文装配时跳过，`/goal 干某事` 本身不出现在模型可见历史里 |
 
 `temporary_session_error=reply("goal.temporary")` 是预备错误位——当会话存储临时不可用时，命令本身也要有一条可回给用户的失败文案，而不是静默。
@@ -176,7 +176,7 @@ async def cmd_goal(ctx: CommandInput) -> CommandExpansion | OutboundMessage:
 
 `/cancel_goal` 同时 `priority()` 和 `exact()`。`priority` 让它**能打断进行中的轮次**（锁外分发，见[流程 11 第二节](11-命令路由与斜杠指令.md)），`exact` 让它在空闲时也能命中。
 
-`cmd_cancel_goal`（`goal/command.py:57`）的判定顺序值得逐条看：
+`cmd_cancel_goal`（`goal/command.py`）的判定顺序值得逐条看：
 
 1. `not ctx.is_user_turn` → `goal.cancelUserOnly`。**取消权只在用户手里**——模型、定时任务、自动化触发都不能取消目标。
 2. `session is None or not session.policy.persist` → `goal.none`。临时会话没有可取消的持久目标。
@@ -209,7 +209,7 @@ _GOAL_MUTATION_ALLOWED: ContextVar[bool] = ContextVar(
 )
 ```
 
-`ContextVar` 的默认值是 `False`——**没开窗就是不允许**。`goal_mutation_permission(allowed)`（`:26`）是一个上下文管理器，用 token 在退出时精确复原。
+`ContextVar` 的默认值是 `False`——**没开窗就是不允许**。`goal_mutation_permission(allowed)`是一个上下文管理器，用 token 在退出时精确复原。
 
 ### `GoalInputScope` 的三条纪律
 
@@ -244,8 +244,7 @@ class GoalInputScope(ExitStack):
             or message.metadata.get("goal_requested") is not True
         ):
             return False
-        _, automation_metadata = automation_history_overrides(message.metadata)
-        return not automation_metadata
+        return not local_trigger(message.metadata)
 ```
 
 | 条件 | 挡掉了什么 |
@@ -254,13 +253,13 @@ class GoalInputScope(ExitStack):
 | `channel != "system"` | 系统通道 |
 | `not internal_continuation_inbound(metadata)` | **运行时自己注入的续跑消息**——续跑绝不能自己给自己续授权 |
 | `metadata.get("goal_requested") is True` | 不是 `/goal` 触发的轮次 |
-| `not automation_metadata` | **定时任务/自动化触发的轮次**（`session/automation_turns.py:26`） |
+| `not local_trigger(message.metadata)` | **定时任务/自动化触发的轮次**（`agent/goal_permission.py`） |
 
 最后一条尤其关键：自动化任务（cron 触发的心跳、提醒）跑的是机器生成的输入，它不该有能力改写用户的目标。
 
 ### 用完即关
 
-`revoke_goal_mutation_permission()`（`:22`）在目标终结时被调用——`update_goal(action="complete"|"block")` 走 `_save_goal_state(..., revoke_permission=True)`（`goal/tools.py:344`），写盘成功后立刻收回权限。
+`revoke_goal_mutation_permission()`在目标终结时被调用——`update_goal(action="complete"|"block")` 走 `_save_goal_state(..., revoke_permission=True)`（`goal/tools.py`），写盘成功后立刻收回权限。
 
 效果是：**一次 `/goal` 授权只服务于创建/替换这一次动作**。目标做完了、卡住了，权限就作废了。想再来一个目标，必须用户再打一次 `/goal`。
 
@@ -268,7 +267,7 @@ class GoalInputScope(ExitStack):
 
 目标状态有了，怎么让模型知道？
 
-`CreateGoalTool` 实现了 `runtime_context_provider`（`goal/tools.py:163`），由 `_provide_runtime_context`（`:166`）在每轮上下文装配时被调用：
+`CreateGoalTool` 实现了 `runtime_context_provider`（`goal/tools.py`），由 `_provide_runtime_context`在每轮上下文装配时被调用：
 
 ```python
 async def _provide_runtime_context(self, request: RequestContext) -> RuntimeContextBlock | None:
@@ -302,7 +301,7 @@ async def _provide_runtime_context(self, request: RequestContext) -> RuntimeCont
 
 1. **不无条件注入。** 没有目标、这轮也没请求目标 → 返回 `None`，一个 token 都不占。目标不存在时提示词里不该出现目标章节。
 2. **指南与状态分两层。** `guidance` 是静态模板（行为规则），`state` 是动态目标正文。规则稳定、目标可变，分开渲染便于单独演进。
-3. **走 Runtime Context 通道。** `wrap_runtime_context_lines`（`runtime_context.py:53`）把目标正文包进既定的上下文标记里，而不是裸贴进 system prompt——这是 nanobot 处理"运行时事实"的统一手法（对照[领域 4 上下文构建](../02-代码领域/04-上下文构建.md)）。
+3. **走 Runtime Context 通道。** `wrap_runtime_context_lines`（`runtime_context.py`）把目标正文包进既定的上下文标记里，而不是裸贴进 system prompt——这是 nanobot 处理"运行时事实"的统一手法（对照[领域 4 上下文构建](../02-代码领域/04-上下文构建.md)）。
 
 ### 模板：目标该怎么写
 
@@ -328,7 +327,7 @@ async def _provide_runtime_context(self, request: RequestContext) -> RuntimeCont
 
 ### 续跑提示的生成
 
-`GoalExecutionScope.continuation_prompt()`（`goal/runtime.py:33`）：
+`GoalExecutionScope.continuation_prompt()`（`goal/runtime.py`）：
 
 ```python
 async def continuation_prompt(self) -> str | None:
@@ -359,7 +358,7 @@ async def continuation_prompt(self) -> str | None:
 
 ### Runner 侧的接法
 
-`agent/execution_policy.py:16` 定义了协议：
+`agent/execution_policy.py` 定义了协议：
 
 ```python
 class ExecutionScope(Protocol):
@@ -374,14 +373,12 @@ class ExecutionPolicy(Protocol):
 
 `GoalExecutionScope` 就是这个协议的实现。Loop 侧的三处接线在 `agent/loop.py`：
 
-| 位置 | 动作 |
-|---|---|
-| `:1196-1202` | 用 `execution_policy.scope(active_session_key, session.generation, persistent=request_ctx.persist_session)` 开作用域 |
-| `:1204` | `execution_scope.consume_inputs((initial_message,))` —— 消费本轮真实输入，开授权窗 |
-| `:1212` | 把 `consume_inputs` 挂给 `PendingInputs`，让**轮中注入**的输入也走同一套授权判定 |
-| `:1280-1282` | 把 `continuation_prompt` 挂成 `AgentRunSpec.continuation_callback` |
+- 用 `execution_policy.scope(active_session_key, session.generation, persistent=request_ctx.persist_session)` 开作用域；
+- `execution_scope.consume_inputs((initial_message,))` —— 消费本轮真实输入，开授权窗；
+- 把 `consume_inputs` 挂给 `PendingInputs`，让**轮中注入**的输入也走同一套授权判定；
+- 把 `continuation_prompt` 挂成 `AgentRunSpec.continuation_callback`。
 
-Runner 侧（`agent/runner.py`）真正改变控制流的是 while 条件（`:614-618`）：
+Runner 侧（`agent/runner.py`）真正改变控制流的是 while 条件：
 
 ```python
 while (
@@ -393,7 +390,7 @@ while (
 
 **只要有活跃目标，即使迭代预算耗尽，循环也不退出。** 这是"持续目标"与"迭代上限"的分界线：上限是防跑飞的保险丝，目标是把保险丝顶开。
 
-而在最终响应之后还有一次补捞（`agent/runner.py:955-968`）：
+而在最终响应之后还有一次补捞（`agent/runner.py`）：
 
 ```python
 ordinary_budget_remaining = iteration + 1 < spec.max_iterations
@@ -413,15 +410,15 @@ if not should_continue and normal_response:
 
 注意优先级：**真实用户的 follow-up 优先于目标续跑**。`drain_inputs` 先试，失败才轮到 `continuation_prompt`。用户在跟目标赛跑时，人优先。
 
-`_internal_continuation(...)`（`agent/runner.py:70`，注入的 user 消息体在 `:71`）带 `HIDDEN_HISTORY_META: {"kind": "internal_continuation"}`，它**不进入可见历史**（`session/turn_continuation.py:51` 的 `should_persist_user_message` 会跳过，判定依据 `:13` 的 `INTERNAL_CONTINUATION_META`）——续跑消息不污染对话记录，但仍然消耗上下文预算。
+`_internal_continuation(...)`（`agent/runner.py`，注入的 user 消息体在 ）带 `HIDDEN_HISTORY_META: {"kind": "internal_continuation"}`，它**不进入可见历史**（`session/turn_continuation.py` 的 `should_persist_user_message` 会跳过，判定依据  的 `INTERNAL_CONTINUATION_META`）——续跑消息不污染对话记录，但仍然消耗上下文预算。
 
 ## 八、工具面：create_goal 与 update_goal
 
-两个工具都在 `goal/tools.py`，共享 `_GoalToolsMixin`（`:48`）的路由与会话查找逻辑。
+两个工具都在 `goal/tools.py`，共享 `_GoalToolsMixin`的路由与会话查找逻辑。
 
-### `CreateGoalTool`（`:138`）
+### `CreateGoalTool`
 
-参数 schema（`:122-137`）：`objective` 必填，长度 `1..MAX_GOAL_OBJECTIVE_CHARS`；`ui_summary` 可选，最长 120。
+参数 schema：`objective` 必填，长度 `1..MAX_GOAL_OBJECTIVE_CHARS`；`ui_summary` 可选，最长 120。
 
 工具描述把使用条件写死在声明里：
 
@@ -429,7 +426,7 @@ if not should_continue and normal_response:
 
 后半句防的是模型在成功后反复重试（goal 已存在时的错误文案会劝退它）。
 
-`execute`（`:195`）的拒绝链：
+`execute`的拒绝链：
 
 | 情形 | 返回 |
 |---|---|
@@ -440,11 +437,11 @@ if not should_continue and normal_response:
 
 授权不足时的错误文案是**引导用户而不是引导模型**——把控制权交回用户手里的标准做法。
 
-写入用 `_save_goal_state`（`:75`）：`deepcopy(blob)` 防外部引用被后续修改、`mutate_metadata(sess.key, change, expected_generation=sess.generation)` 保证代际一致、`shield_and_drain` 保证写盘不被外层取消打断，成功后发布 `GoalStateChanged` 事件。
+写入用 `_save_goal_state`：`deepcopy(blob)` 防外部引用被后续修改、`mutate_metadata(sess.key, change, expected_generation=sess.generation)` 保证代际一致、`shield_and_drain` 保证写盘不被外层取消打断，成功后发布 `GoalStateChanged` 事件。
 
-### `UpdateGoalTool`（`:263`）
+### `UpdateGoalTool`
 
-`action` 的取值来自 `_GOAL_ACTIONS = ("complete", "block", "replace")`（`:33`）。
+`action` 的取值来自 `_GOAL_ACTIONS = ("complete", "block", "replace")`。
 
 **关键的不对称：三种动作的授权要求不同。**
 
@@ -458,11 +455,11 @@ if not should_continue and normal_response:
 
 三条动作都要求 `prior` 存在且 `status == "active"`，否则返回 `"No active goal to update."`——**对没有目标的轮次调用是无害的空操作，不是错误**。
 
-`complete` / `block` 走 `_save_goal_state(..., revoke_permission=True)`（`:344`），终结即收权。
+`complete` / `block` 走 `_save_goal_state(..., revoke_permission=True)`，终结即收权。
 
 ## 九、观测面：WebUI 怎么知道目标状态
 
-`webui/goal_state.py:10` 的 `goal_state_ws_blob(metadata)` 产出 JSON 安全快照：
+`webui/goal_state.py` 的 `goal_state_ws_blob(metadata)` 产出 JSON 安全快照：
 
 ```python
 if goal is not None and goal.get("status") in {"active", "blocked"}:
@@ -481,12 +478,12 @@ return {"active": False}
 
 事件链路：
 
-1. `bus/runtime_events.py:87` 的 `GoalStateChanged(AgentEvent)`，带 `context: RuntimeEventContext` 与 `session_metadata`。
-2. `session/webui_turns.py:401` 订阅，`:617` 处理，`:628` 组装 `goal_state=goal_state_ws_blob(event.session_metadata)`。
-3. `webui/outbound_delivery.py:774` 的 `_send_goal_state` 扇出 `{"event": "goal_state", "chat_id": ..., "goal_state": ...}`。
-4. `webui/session_projection.py:65-97` 在**重连**时补发持久化的目标状态——保证刷新页面或断线重连后，目标条还在。
+1. `bus/runtime_events.py` 的 `GoalStateChanged(AgentEvent)`，带 `context: RuntimeEventContext` 与 `session_metadata`。
+2. `session/webui_turns.py` 订阅， 处理， 组装 `goal_state=goal_state_ws_blob(event.session_metadata)`。
+3. `webui/outbound_delivery.py` 的 `_send_goal_state` 扇出 `{"event": "goal_state", "chat_id": ..., "goal_state": ...}`。
+4. `webui/session_projection.py` 在**重连**时补发持久化的目标状态——保证刷新页面或断线重连后，目标条还在。
 
-`webui/history.py:37` 把 `goal_state` 列进转录导出字段，`webui/transcript.py:1207` 负责把它投影进历史记录。**目标状态是会话转录的一部分**——回看一个会话时能看到它当时在追什么目标。
+`webui/history.py` 把 `goal_state` 列进转录导出字段，`webui/transcript.py` 负责把它投影进历史记录。**目标状态是会话转录的一部分**——回看一个会话时能看到它当时在追什么目标。
 
 ## 十、测试落点
 
@@ -505,10 +502,10 @@ return {"active": False}
 
 ## 十一、二开视角
 
-- **想加一个 Goal 动作（比如 `pause`）**：四处要同步改——`_GOAL_ACTIONS`（`goal/tools.py:33`）、`goal_state_runtime_lines` 的状态白名单（`session/goal_state.py:35`）、`goal_state_ws_blob` 的状态白名单（`webui/goal_state.py:13`）、以及 `templates/agent/goal_runtime.md` 的分支。漏一处就会出现"状态存进去了但 UI 不认"或"UI 认了但模型不知道"。
-- **想放宽授权范围（比如让自动化任务也能设目标）**：要动的是 `GoalInputScope._authorizes` 的 `automation_metadata` 判定（`agent/goal_permission.py:59`）。改之前想清楚：那一行是 Fail-Closed 的核心，放开等于让定时任务可以改写用户的目标。
-- **想改目标长度上限**：只改 `MAX_GOAL_OBJECTIVE_CHARS`（`session/goal_state.py:9`）一处即可——工具 schema（`goal/tools.py:128`）、运行时校验（`:218`）、替换校验（`:316`）、截断渲染（`session/goal_state.py:41`）全都引用它。
-- **想把 Goal 换成自己的实现**：替换 `builtin_assembly=install_goal` 这个注入点（`nanobot.py:157` / `cli/agent.py:280` / `cli/gateway_runtime.py:638`），实现 `ExecutionPolicy` 协议即可，原装配件可以整组退役。
+- **想加一个 Goal 动作（比如 `pause`）**：四处要同步改——`_GOAL_ACTIONS`（`goal/tools.py`）、`goal_state_runtime_lines` 的状态白名单（`session/goal_state.py`）、`goal_state_ws_blob` 的状态白名单（`webui/goal_state.py`）、以及 `templates/agent/goal_runtime.md` 的分支。漏一处就会出现"状态存进去了但 UI 不认"或"UI 认了但模型不知道"。
+- **想放宽授权范围（比如让自动化任务也能设目标）**：要动的是 `GoalInputScope._authorizes` 的 `local_trigger` 判定（`agent/goal_permission.py`）。改之前想清楚：那一行是 Fail-Closed 的核心，放开等于让定时任务可以改写用户的目标。
+- **想改目标长度上限**：只改 `MAX_GOAL_OBJECTIVE_CHARS`（`session/goal_state.py`）一处即可——工具 schema（`goal/tools.py`）、运行时校验、替换校验、截断渲染（`session/goal_state.py`）全都引用它。
+- **想把 Goal 换成自己的实现**：替换 `builtin_assembly=install_goal` 这个注入点（`nanobot.py` / `cli/agent.py` / `cli/gateway_runtime.py`），实现 `ExecutionPolicy` 协议即可，原装配件可以整组退役。
 - **想让目标跨会话**：注意 `MAX_GOAL_OBJECTIVE_CHARS` 的上限与 `goal_state` 落在**会话元数据**里这一事实——跨会话需要另设存储，Goal 本身不提供。
 
 ## 十二、各实例怎么体现

@@ -49,7 +49,7 @@ acp/
 
 ## 三、握手：一次连接，一次协商
 
-`acp/server.py:106`：
+`acp/server.py`：
 
 ```python
 async def run_protocol(agent: NanobotAgent, version: str = "auto") -> None:
@@ -73,7 +73,7 @@ async def run_protocol(agent: NanobotAgent, version: str = "auto") -> None:
 
 `version="auto"` 时支持 `[1, 2]`，指定时只支持那一个。stdio 读缓冲上限 50 MB。
 
-### 协商规则（`server.py:75`）
+### 协商规则（`server.py`）
 
 ```python
 requested = params.get("protocolVersion")
@@ -93,7 +93,7 @@ if not selected:
 
 注意 `type(requested) is not int` 而**不是** `isinstance`——`True` 是 `int` 的子类，`isinstance(True, int)` 为真。用 `type` 判断才不会把 `protocolVersion: true` 当成版本 1。
 
-### 降级时的宽容（`server.py:83-104`）
+### 降级时的宽容（`server.py`）
 
 ```python
 init = {k: v for k, v in params.items() if k != "_meta"}
@@ -115,7 +115,7 @@ v1 分支同理：`if requested > selected: init = {"protocolVersion": 1}`。
 
 ### 三处安全细节
 
-**（1）剥离 `_meta`**（`server.py:71`）：
+**（1）剥离 `_meta`**（`server.py`）：
 
 ```python
 # ACP _meta keys are opaque. Both SDK dialects expand them into kwargs,
@@ -126,7 +126,7 @@ if "_meta" in params:
 
 ACP 的 `_meta` 是不透明扩展键，官方 SDK 两个方言都会把它**展开成 kwargs**。不剥离的话，恶意客户端可以在 `_meta` 里塞 `session_id` 或 MCP 参数，**覆盖已校验的值**。这属于[组零 02 约束治理与安全边界](../00-方法论统领/02-约束治理与安全边界.md)说的"入口处就把不可信输入隔离掉"。
 
-**（2）校验错误不回显输入**（`server.py:45`）：
+**（2）校验错误不回显输入**（`server.py`）：
 
 ```python
 except ValidationError as exc:
@@ -139,7 +139,7 @@ except ValidationError as exc:
 
 `include_input=False, include_context=False`——不回显输入值、不带上下文。校验错误里常含用户提交的原文（可能带密钥），回显给客户端等于泄密。注意"坏输入也必须收到答复"——不能因为输入坏就沉默。
 
-**（3）初始化只能一次，且必须最先**（`server.py:51-58`）：
+**（3）初始化只能一次，且必须最先**（`server.py`）：
 
 ```python
 async with self.lock:
@@ -154,13 +154,13 @@ async with self.lock:
 
 `_Handshake` 的类文档解释了为什么要自己补这层：
 
-> "SDK 1.1.0's experimental router predates -32022 and repeat initialization."
+> 源码注释：SDK 的实验 router 早于 -32022 与重复初始化这两类错误码，故此处自带握手校验层。
 
 实验性的 SDK 路由器还不支持 -32022 错误码和重复初始化的正确处理，所以 nanobot 在自己的握手层补上。这是**对第三方库能力缺口的外层加固**，不是重写 SDK。
 
 ## 四、会话准入：cwd 必须是 nanobot 的工作区
 
-`acp/agent.py:66` 的 `_session_setup()` 是会话创建的闸门：
+`acp/agent.py` 的 `_session_setup()` 是会话创建的闸门：
 
 ```python
 def _session_setup(self, cwd: str, mcp_servers: list[object] | None, kwargs: dict[str, Any]) -> SessionMCP | None:
@@ -189,7 +189,7 @@ def _session_setup(self, cwd: str, mcp_servers: list[object] | None, kwargs: dic
 
 最后一道尤其关键：编辑器想让 agent 操作项目，就得让 nanobot 的工作区指向那个项目（`--workspace`），而不是让客户端随便给个路径。这样 nanobot 原有的工作区边界（见[领域 7 安全边界](../02-代码领域/07-安全边界.md)）在 ACP 这条路上依旧成立——**新接入面不绕开老门禁**。
 
-CLI 入口在 `cli/commands.py:172`：
+CLI 入口在 `cli/commands.py`：
 
 ```python
 @app.command()
@@ -206,7 +206,7 @@ def acp(
 
 ## 五、一轮 prompt：从消息到流式事件
 
-`acp/agent.py:131` 的 `prompt()`：
+`acp/agent.py` 的 `prompt()`：
 
 ```python
 async def prompt(self, session_id: str, message: str, emit: Emit) -> StopReason:
@@ -222,7 +222,7 @@ async def prompt(self, session_id: str, message: str, emit: Emit) -> StopReason:
 
 `self.sessions` 是 `dict[str, asyncio.Task | None]`——`None` 表示空闲，非 `None` 表示该会话正有一轮在跑。第二轮进来直接 `invalid_request`，**一个会话同时只跑一轮**。
 
-更关键的是 `_turn()`（`:158`）——它把 nanobot 的流事件翻译成 ACP 的流式更新：
+更关键的是 `_turn()`——它把 nanobot 的流事件翻译成 ACP 的流式更新：
 
 ```python
 streamed = False
@@ -262,11 +262,11 @@ return "max_turn_requests" if result.stop_reason == "max_iterations" else "end_t
 
 ## 六、客户端 MCP：会话私有，不动全局注册表
 
-这是 ACP 篇最值得单独看的设计。`acp/session_mcp.py:1` 的模块文档一句话定调：
+这是 ACP 篇最值得单独看的设计。`acp/session_mcp.py` 的模块文档一句话定调：
 
 > "Session-owned MCP connections for trusted ACP clients; **never modify the bot's registry**."
 
-### 校验先行（`:17`）
+### 校验先行
 
 ```python
 def client_servers(servers: list[object], cwd: Path, reserved: set[str]) -> dict[str, MCPServerConfig]:
@@ -284,9 +284,9 @@ def client_servers(servers: list[object], cwd: Path, reserved: set[str]) -> dict
 
 **先校验完整张表，再启动任何命令**——避免"启动了前三个，第四个重名报错"这种半吊子状态。名字不能为空、不能重复、不能和已配置的 MCP server 或保留的 ops server 冲突。支持的传输类型：stdio（命令非空）、HTTP、SSE；其余一律 `invalid_params`。
 
-v2 还多一条：`validate_mcp()`（`acp/v2.py:66`）要求 stdio 命令是**绝对路径**——防止客户端用相对路径诱导执行工作区里的意外程序。
+v2 还多一条：`validate_mcp()`（`acp/v2.py`）要求 stdio 命令是**绝对路径**——防止客户端用相对路径诱导执行工作区里的意外程序。
 
-### 两棵注册表叠一棵（`:37`）
+### 两棵注册表叠一棵
 
 ```python
 class _SessionTools(ToolRegistry):
@@ -311,7 +311,7 @@ self._cached_definitions = base + [
 
 基础工具排序在前（和主注册表缓存友好的约定一致，见[流程 6 Tools](../01-核心流程/06-Tools.md)）；同名客户端工具被丢弃，防止恶意客户端顶替内置工具。
 
-### 生命周期绑定会话（`:69`）
+### 生命周期绑定会话
 
 ```python
 class SessionMCP:
@@ -333,7 +333,7 @@ class SessionMCP:
 
 连接后校验**实际连上的 server 集合和声明的完全一致**——少一个就报错，不静默降级。关闭会话时 `aclose()` 断掉这条会话的连接。
 
-`resume_session()` 里还有一层（agent.py:89）：如果客户端递交的 MCP server 列表和旧的不一样，**先关掉旧连接再建新的**，且注释明确这条列表"是完整的，缺失即视为撤销"——撤销是显式语义，不是 bug。
+`resume_session()` 里还有一层（agent.py）：如果客户端递交的 MCP server 列表和旧的不一样，**先关掉旧连接再建新的**，且注释明确这条列表"是完整的，缺失即视为撤销"——撤销是显式语义，不是 bug。
 
 ## 七、v1 与 v2：同一个内核，两种线格式
 
@@ -346,7 +346,7 @@ class SessionMCP:
 | 重放 | 无 | `replayFrom: start` 把 history 全量重发 |
 | MCP 校验 | 只在 `_session_setup` 校验 | 额外要求 stdio 命令绝对路径 |
 
-v2 的幂等实现（`v2.py:141` 起，`prompt()` 方法 `:136`）值得看：
+v2 的幂等实现（`v2.py` 起，`prompt()` 方法 ）值得看：
 
 ```python
 generation = rec.generation
@@ -366,7 +366,7 @@ async with rec.changed:
 
 `generation` 是另一层：取消时自增，正在排队等插入的 prompt 会因为 generation 变了而被拒绝——**取消不只是打断当前轮，还撤回所有在排队的轮次**。
 
-`server.py:60` 对 v2 还有专门分支：`session/prompt` 走 `WirePrompt.model_validate` 把 SDK alpha 之后新增的 `idempotencyKey` 接住；`session/new` / `session/resume` 遇到 `additionalDirectories` / `configOptions` / `systemPrompt` 直接拒绝——不支持的选项明确拒绝，不 silently ignore。
+`server.py` 对 v2 还有专门分支：`session/prompt` 走 `WirePrompt.model_validate` 把 SDK alpha 之后新增的 `idempotencyKey` 接住；`session/new` / `session/resume` 遇到 `additionalDirectories` / `configOptions` / `systemPrompt` 直接拒绝——不支持的选项明确拒绝，不 silently ignore。
 
 ## 八、测试落点与二开视角
 

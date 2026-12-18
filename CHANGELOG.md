@@ -4,6 +4,8 @@
 
 ## 解读集体系化（examples/解读）
 
+- **WebUI 外壳式二开知识落地**：SKILL.md 第三层补"外壳式 UI 二开"导航（把 `web/dist/` 当黑盒、外部反向代理原样托管、`#root` 外注入；边界是仅外围 UI），详细四点（注入点与 hash 路由、`LocalClientAssets` 静态白名单、必须代理的 `/api|/webui/bootstrap|/webui/terminal|/ws` 端点、`proxy_routes` 前缀剥离语义）就近补进自研解读集 `examples/解读/05-接入与集成/03-WebUI浏览器工作台.md §七`。`development-guide/` 属上游同步派生目录，已从早前误写中逐字节恢复原文、未留改动。
+
 - 将 `examples/README.md` 与符号速查表合并为 `examples/解读/README.md`，形成"总索引 + 按问题定位 + 按符号定位 + 容易混淆辨析"的单一入口，不再单列速查文件。
 - 解读集按专题划分为递进的组，组间、文件间、内容块间以语义化链接咬合成链，每组有 README 收口。
 - Loop 相关专题深化到源码级：内核 while、调度层与执行层、7-stage、收敛与恢复、并发/取消、hook 生命周期、薄 Loop 厚控制面；所有论点落到权威安装源码的真实符号与调用链。

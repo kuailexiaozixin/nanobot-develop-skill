@@ -13,7 +13,7 @@
 
 ## 二、客户端契约：能力协商与版本对齐
 
-`webui/client_contract.py:19` 定义 `BINARY_ATTACHMENTS_CAPABILITY = "webui.attachments.binary.v1"`——WebUI 通过能力字符串与网关协商附件协议，对应 `ready` 帧里的 `upload` 字段（见[02 篇第四节](02-WebSocket服务端协议.md#四token-认证与签发)）。
+`webui/client_contract.py` 定义 `BINARY_ATTACHMENTS_CAPABILITY = "webui.attachments.binary.v1"`——WebUI 通过能力字符串与网关协商附件协议，对应 `ready` 帧里的 `upload` 字段（见[02 篇第四节](02-WebSocket服务端协议.md#四token-认证与签发)）。
 
 **版本对齐是硬约束**：[webui.md](../../../docs/webui.md) 与 [websocket.md](../../../docs/websocket.md) 反复强调"WebUI/TUI 要和 gateway 一起更新"——跨版本组合可能能跑，但"协议检查通过 ≠ 所有功能可用"。这给二开的启示：**协议能力是协商出来的，客户端不能假设服务端支持某个事件/上传方式**，要看 `ready` 的广告字段。
 
@@ -23,7 +23,7 @@ WebUI 的会话模型直接映射到 WebSocket typed envelope：
 
 - **topics 与 panes**（[webui.md Topics and Panes](../../../docs/webui.md#topics-and-panes)）：一个 topic 可拆多个 pane 并行对比；对应协议的 `new_chat`/`attach` 多会话复用。
 - **临时会话**：`new_temporary_chat` envelope，仅认证 WebUI 可用，连接私有、回 `attached` 带 `temporary:true`（源码 `webui/temporary_chats.py`）。
-- **分叉**：`fork_chat` envelope 在指定用户消息前做非破坏性分叉，源码 `webui/forking.py` 的 `handle_webui_fork_chat()`（`:66`）——失败时发 `fork_chat_failed` 协议错误。**这些正是 [02 篇](02-WebSocket服务端协议.md) typed envelope 的官方实现**。
+- **分叉**：`fork_chat` envelope 在指定用户消息前做非破坏性分叉，源码 `webui/forking.py` 的 `handle_webui_fork_chat()`——失败时发 `fork_chat_failed` 协议错误。**这些正是 [02 篇](02-WebSocket服务端协议.md) typed envelope 的官方实现**。
 
 ## 四、Workspace 与 Access：边界在宿主侧落地
 
@@ -43,12 +43,26 @@ WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../doc
 
 ## 六、可观测：activity / 预览 / 失败提示
 
-[webui.md Activity, Previews, and Subtasks](../../../docs/webui.md#activity-previews-and-subtasks) 对应协议的观测事件：上下文用量、文件/图表预览、模型失败提示（`turn_end outcome:failed`）、委派子任务——把[组零·可靠性](../00-方法论统领/04-可靠性工程.md)的 `EventSink` 事件流渲染成人能看的界面。源码 `webui/context_observer.py`、`active_dialogue_feed.py`（后者 `access_denied` 事件，`:128`）。
+[webui.md Activity, Previews, and Subtasks](../../../docs/webui.md#activity-previews-and-subtasks) 对应协议的观测事件：上下文用量、文件/图表预览、模型失败提示（`turn_end outcome:failed`）、委派子任务——把[组零·可靠性](../00-方法论统领/04-可靠性工程.md)的 `EventSink` 事件流渲染成人能看的界面。源码 `webui/context_observer.py`、`active_dialogue_feed.py`（后者发 `access_denied` 事件）。
 
-## 七、各实例怎么体现
+## 七、外壳式 UI 二开：把编译产物当黑盒
+
+前六节讲 WebUI 内部机制。还有一种低耦合二开：**只想加导航/菜单/品牌外框、不想卷入 Vite 构建**时，把 `web/dist/` 当黑盒、用外部反向代理原样托管，在 `index.html` 的 `#root` 外注入 DOM。边界：仅适合外围 UI；改 React 内部行为仍需改源码重编译。落实这套做法有四个源码事实（均可在权威安装版核对）：
+
+1. **注入点与 hash 路由**：`web/dist/index.html` 的 `<div id="root">` 是 React `createRoot(#root)` 唯一挂载点（内含 startup-shell 骨架屏）；`#root` 外 DOM 稳定、不被覆盖，菜单插在 `<body>` 内 `#root` 之前即可。hash 路由 `#/new`（新建对话）、`#/chat/*`、`#/settings`、`#/overview`、`#/temporary`、`#/remote` 可复用原生导航。
+
+2. **静态安全基线**：`webui/local_client_assets.py` 的 `LocalClientAssets` 只放行 `_ROOT_FILES`（index.html/manifest.json/asset-manifest.json/sw.js/notification.wav/favicon.ico/robots.txt）与 `_HASHED_ASSET` 正则匹配的 `assets/` 哈希文件，防路径穿越、自动 `.gz`，注释明确"远程数据不得替换可执行前端代码"。外部托管 `web/dist/` 须复刻这份白名单，否则引入安全回归。
+
+3. **必须代理的端点**：前端启动不只请求 `/api/*`，还有根级 `/webui/bootstrap`（localhost-only、按 `channels.websocket.tokenIssueSecret` 鉴权）与 `/webui/terminal`，外加 WebSocket `/ws`。只代理 `/api` 会让 React 报"无法连接 / bootstrap failed"。带 `bootstrapSecret` 的登录 URL 形如 `http://<host>/#/?bootstrapSecret=<secret>`（构造见 `cli/webui_support.py` 的 `_webui_browser_url`，secret 取自 `webui_bootstrap_secret`）。
+
+4. **代理前缀语义**：若用 `fasthtml.proxy.proxy_routes(prefix, target)`，它把 `prefix/path` 重写为 `target/path`（前缀被替换、不保留），故 target 要带原前缀：`/api`→`BACKEND/api`、`/webui`→`BACKEND/webui`、`/ws`→`BACKEND`。
+
+这条路线正是 ScholarPilot 之外的又一种 UI 二开形态：ScholarPilot 是"在 vendor 源码里深改"，外壳式是"在产物外面包一层"——两者取舍见[实例 1](../04-实例解读/01-架构与工程骨架.md)的路线表。
+
+## 八、各实例怎么体现
 
 - **Finclaw（源码 fork）**：它 fork 的旧版不含当前 WebUI 的 typed envelope/二进制附件/能力协商——若二开需要图形界面，得整体跟进 WebUI 前端（`web/dist/`）与 `webui/` 后端协议代码，代价高于纯后端工具注入。
 - **Nanopilot（外部客户端）**：它是"WebUI 的极简替代品"——只实现了侧栏 + 快捷问答 + 旧四事件。要对齐 WebUI 的完整体验，缺口正是[02 篇](02-WebSocket服务端协议.md)列的那些事件与 typed envelope。WebUI 在这里是**Nanopilot 进阶的参照蓝图**。
-- **ScholarPilot（vendor 深改）**：它不替代 WebUI，而是**把 WebUI 改造成科研工作台**——在 vendor 的 `webui/` 里自建 `figure_api.py`/`figure_host.py`(1143 行)/`library_wiki.py`/`demo_quota.py` 等接口，多阶段 Docker 构建把 React `dist/` 拷进 `nanobot/web/dist/`（见[实例 5](../04-实例解读/05-交付与升级.md)）。它是"WebUI 作为宿主、在此之上长出新界面"的完整范例。
+- **ScholarPilot（vendor 深改）**：它不替代 WebUI，而是**把 WebUI 改造成科研工作台**——在 vendor 的 `webui/` 里自建 `figure_api.py`/`figure_host.py`/`library_wiki.py`/`demo_quota.py` 等接口，多阶段 Docker 构建把 React `dist/` 拷进 `nanobot/web/dist/`（见[实例 5](../04-实例解读/05-交付与升级.md)）。它是"WebUI 作为宿主、在此之上长出新界面"的完整范例。
 
 **接入链**：[02 WebSocket 协议](02-WebSocket服务端协议.md) → [03 WebUI] → [04 ACP](04-ACP协议接入.md)：各接入路线解读完毕，回到[总索引](../README.md)。

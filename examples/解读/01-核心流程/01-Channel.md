@@ -4,9 +4,9 @@
 
 ## 一、职责
 
-Channel 把外部平台翻译成 `InboundMessage` 投入 Bus，把 `OutboundMessage` 发回平台。类注释（`base.py:32`）："Each channel should implement this interface to integrate with the nanobot message bus."
+Channel 把外部平台翻译成 `InboundMessage` 投入 Bus，把 `OutboundMessage` 发回平台。类注释（`base.py`）："Each channel should implement this interface to integrate with the nanobot message bus."
 
-## 二、`BaseChannel`：抽象契约（base.py:32）
+## 二、`BaseChannel`：抽象契约（base.py）
 
 关键类属性（构造能力/呈现开关，不是 channel 配置项）：
 - `name` / `display_name`：标识；
@@ -26,13 +26,13 @@ Channel 把外部平台翻译成 `InboundMessage` 投入 Bus，把 `OutboundMess
 - `can_batch_send()` / `send_batch()`：批量发送；
 - `prepare_reply()` / `prepare_tool_events()` / `format_turn_failure_notice()`：回复/工具事件/失败通知的格式化；
 - `should_retry_send_error()` / `start_error_message()`：发送错误重试策略；
-- `supports_streaming` property（314）。
+- `supports_streaming` property。
 
 **设计洞察**：BaseChannel 把"所有 channel 共有的复杂逻辑"（配对、流式、批量、格式化、错误重试）都实现好，子类只需接平台 SDK + 实现三个抽象方法——这是适配器模式的教科书应用（见[实例·方法论](../04-实例解读/06-方法论精要.md)）。
 
 ## 三、发现与生命周期（registry.py）
 
-`_channel_package_names()`（registry.py:8）用 `pkgutil.iter_modules(package.__path__)` 扫描 `nanobot/channels/` 下的自包含包，筛 `is_package and has_channel_package(name)`。
+`_channel_package_names()`（registry.py）用 `pkgutil.iter_modules(package.__path__)` 扫描 `nanobot/channels/` 下的自包含包，筛 `is_package and has_channel_package(name)`。
 
 `discover_plugins()` 加载**无依赖的 descriptor**（`ChannelPlugin`），`discover_enabled(enabled_names)` 只为 enabled 的加载运行时类（`plugin.load_channel_class()`）——**延迟加载**：descriptor 轻、runtime 重，按需加载。单个包加载失败只告警、不中断其他 channel。
 

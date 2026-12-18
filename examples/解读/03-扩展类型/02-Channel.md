@@ -6,7 +6,7 @@
 
 导出一个 `ChannelPlugin` descriptor，把运行时与可选 setup 界面收在一个自包含包 `nanobot/channels/<channel>/`，遵循 [channel-package-guide.md § How It Works](../../../docs/channel-package-guide.md#how-it-works)。
 
-## 二、发现机制（registry.py:8）
+## 二、发现机制（registry.py）
 
 ```python
 def _channel_package_names() -> list[str]:

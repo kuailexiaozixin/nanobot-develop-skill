@@ -4,14 +4,14 @@
 
 ## 一、契约：AgentRunSpec → AgentRunResult
 
-Runner 的公开面是一对 dataclass（`runner.py:252/282`）：
+Runner 的公开面是一对 dataclass（`runner.py`）：
 
 - `AgentRunSpec`：一次执行的全部输入——`initial_messages`/`tools`(ToolRegistry)/`runtime`(LLMRuntime)/`max_iterations`/`max_tool_result_chars`/`transcript_input`/`hook`/`concurrent_tools`/`checkpoint_callback`/`consolidate_history`/`injection_callback`/`terminal_injection_callback`/`continuation_callback`/`provider_state`/`events` 等；
 - `AgentRunResult`：输出——`final_content`/`messages`/`tools_used`/`usage`/`round_usages`/`stop_reason`/`error`/`tool_events`/`reply_delivered`/`pending_stream_content`/`provider_state`/`summary_checkpoint` 等。
 
 Loop 负责填 Spec，Runner 只管执行——这正是两者边界。
 
-## 二、`run()`：三层 try 的生命周期 envelop（runner.py:404）
+## 二、`run()`：三层 try 的生命周期 envelop（runner.py）
 
 ```python
 async def run(self, spec) -> AgentRunResult:
@@ -42,7 +42,7 @@ async def run(self, spec) -> AgentRunResult:
 - `prepare_prompt` 把初始 transcript + compaction 的构建放到 bounded background worker（`ContextGovernor.prepare_in_background`），避免大文件读取阻塞事件循环；
 - `_run_context_snapshot()` 用 `asyncio.to_thread(deepcopy, messages)` 给 hook 隔离快照（只在有 run hook 时深拷贝，省开销）。
 
-## 三、`_run_core()`：主迭代循环（runner.py:502）
+## 三、`_run_core()`：主迭代循环（runner.py）
 
 这是真正的"模型—工具对话循环"。循环条件：
 
@@ -71,7 +71,7 @@ while (iteration + 1 < spec.max_iterations
   - **length 恢复**：`finish_reason == "length"` 且 `attempts < _MAX_LENGTH_RECOVERIES` → `_LengthRecoveryState.record_truncation()` 记录截断片段、降 reasoning effort、续写；
   - 正常收尾：`hook.finalize_content()` → 组装 assistant message → `_emit_checkpoint(phase="final_response")` → break。
 
-## 四、长度恢复状态机（runner.py:145 `_LengthRecoveryState`）
+## 四、长度恢复状态机（runner.py `_LengthRecoveryState`）
 
 这是 Runner 里最精巧的子系统。`finish_reason='length'`（输出被 max_tokens 截断）不是一个错误，而是一个可恢复状态：
 
@@ -95,13 +95,13 @@ while (iteration + 1 < spec.max_iterations
 
 ## 六、Checkpoint：可恢复的执行边界
 
-`AgentCheckpointState`（`runner.py:97`）在四个 phase 打点：`model_input` / `awaiting_tools` / `tools_completed` / `final_response`，携带 iteration、model、assistant_message、completed_tool_results、pending_tool_calls、provider_state、summary_checkpoint。`checkpoint_callback` 把这些交给 Loop 固化到 session——这是取消/崩溃后能精确续做的基础（呼应[流程 3 第五节](03-AgentLoop.md#五并发取消与恢复loop-engineering-的硬核)）。
+`AgentCheckpointState`（`runner.py`）在四个 phase 打点：`model_input` / `awaiting_tools` / `tools_completed` / `final_response`，携带 iteration、model、assistant_message、completed_tool_results、pending_tool_calls、provider_state、summary_checkpoint。`checkpoint_callback` 把这些交给 Loop 固化到 session——这是取消/崩溃后能精确续做的基础（呼应[流程 3 第五节](03-AgentLoop.md#五并发取消与恢复loop-engineering-的硬核)）。
 
 ## 七、二开时怎么扩展 Runner 而不改它
 
 Runner 的迭代/恢复/预算逻辑是全系统最复杂的部分（`_run_core` 一个函数含长度恢复、空响应重试、checkpoint），实践中**不要 fork 改写**。扩展它有三条正规缝，按侵入性从低到高：
 
-1. **hook**：`AgentHook` 提供 `before_model_request` / `before_iteration` / `on_stream` / `before_execute_tool` / `finalize_content` 等回调（[流程 3 第六节](03-AgentLoop.md#六hook-生命周期)）——观测、改内容、拦截都在这里做，零改 Runner 源码。
+1. **hook**：`AgentHook` 提供 `before_model_request` / `before_iteration` / `on_stream` / `before_execute_tool` / `finalize_content` 等回调（[流程 3 第六节](03-AgentLoop.md#六hook-生命周期横切一切的观测面)）——观测、改内容、拦截都在这里做，零改 Runner 源码。
 2. **工具**：新增能力做成 `Tool` 注册进 `ToolRegistry`，Runner 通过 `spec.tools` 自动暴露给模型、经 `execute_tool_calls()` 执行（[流程 6](06-Tools.md)、[拓展 3](../03-扩展类型/03-Tool.md)）——Finclaw 就是这么做领域化的。
 3. **prompt**：改 system prompt / bootstrap 文件影响模型行为，不动循环（[流程 8](08-State.md)）。
 

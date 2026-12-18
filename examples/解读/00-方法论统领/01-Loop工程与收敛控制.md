@@ -6,7 +6,7 @@
 
 一段最小的 agent 循环是：一次模型调用 → 看有没有 tool_calls → 没有就返回文本 → 有就逐个执行、结果写回 history → 回到开头。这是 Reason→Act→Observe 的回环。
 
-nanobot 的内核在 `agent/runner.py` 的 `_run_core`（`runner.py:502`），是这段最小循环的完整工程化：
+nanobot 的内核在 `agent/runner.py` 的 `_run_core`（`runner.py`），是这段最小循环的完整工程化：
 
 ```python
 while (
@@ -31,14 +31,14 @@ Agent 出错时，绝大多数不是模型变笨，而是 Context 错了（加�
 
 ## 三、收敛控制：停止原因不是只有"完成"
 
-"阶段完成 ≠ 全局完成"，一次迭代结束不等于任务结束。nanobot 把"为什么停"做成显式字段 `stop_reason`（`runner.py:292` 默认 `"completed"`），实际可取：
+"阶段完成 ≠ 全局完成"，一次迭代结束不等于任务结束。nanobot 把"为什么停"做成显式字段 `stop_reason`（`runner.py` 默认 `"completed"`），实际可取：
 
 | stop_reason | 触发 |
 |---|---|
 | `completed` | 模型给出最终答案、无 tool_calls |
 | `max_iterations` | 迭代预算耗尽（`spec.max_iterations`） |
-| `error` | 执行异常（`runner.py:985`） |
-| `empty_final_response` | 重试后仍空（`runner.py:998`） |
+| `error` | 执行异常（`runner.py`） |
+| `empty_final_response` | 重试后仍空（`runner.py`） |
 | `cancelled` | 用户/网关取消（hub/loop 层） |
 
 `record_iteration_limit()`（`session/turn_continuation.py`）把 `max_iterations` 记进元数据，`iteration_limit_context()` 下一轮注入提示——停在预算不是丢失状态，而是带着"上轮为何停"继续。见[流程 3 第五节](../01-核心流程/03-AgentLoop.md)。
@@ -47,8 +47,8 @@ Agent 出错时，绝大多数不是模型变笨，而是 Context 错了（加�
 
 外层套个执行器、一报错就把 Error 塞回模型无脑重试，会让模型为修语法错而删掉核心架构。nanobot 的恢复是**有状态机**的：
 
-1. **空响应恢复**：`_MAX_EMPTY_RETRIES = 2`（`runner.py:119`）。空内容重试到上限后，不是继续裸试，而是 `_request_finalization_retry()` 走专门收尾（`runner.py:827` 附近）。
-2. **长度截断恢复**：`_MAX_LENGTH_RECOVERIES = 3`（`runner.py:120`）、`_LengthRecoveryState`（`runner.py:145`）记录一段连续的 `finish_reason='length'`，用 `record_truncation()` 定型转移，超上限再升级策略——不是把"继续写"塞回去碰运气。见[领域 3](../02-代码领域/03-模型工具对话循环.md)。
+1. **空响应恢复**：`_MAX_EMPTY_RETRIES = 2`（`runner.py`）。空内容重试到上限后，不是继续裸试，而是 `_request_finalization_retry()` 走专门收尾（`runner.py` 附近）。
+2. **长度截断恢复**：`_MAX_LENGTH_RECOVERIES = 3`（`runner.py`）、`_LengthRecoveryState`（`runner.py`）记录一段连续的 `finish_reason='length'`，用 `record_truncation()` 定型转移，超上限再升级策略——不是把"继续写"塞回去碰运气。见[领域 3](../02-代码领域/03-模型工具对话循环.md)。
 
 关键设计：**把"为何继续下一轮"做成显式状态，而不是隐式 while**。这条在 runner 里贯穿始终——`stop_reason`、`_LengthRecoveryState`、`followup_requested` 都是显式状态位。
 
@@ -74,13 +74,13 @@ nanobot 本身是"架子已搭全"的成熟实现，它给二开者的是**按�
 理解 nanobot 的 Loop，有一个很好用的分层透镜：**外层是面向通道的一轮编排，内层是面向模型的迭代循环**。
 
 - **外层（AgentLoop）**：管"跨消息的一轮"——收消息、定 session/workspace scope、建上下文、挂 hook、投递回复。源码是 `agent/loop.py` 的 `run()` 常驻循环 + per-session 队列 + 7-stage 流水线（[流程 3](../01-核心流程/03-AgentLoop.md)）。
-- **内层（AgentRunner）**：管"一次请求里的反复思考-行动"——`_run_core`（`runner.py:502`）的 while 循环，受 `max_iterations`/`stop_reason` 约束（[流程 4](../01-核心流程/04-AgentRunner.md)）。
+- **内层（AgentRunner）**：管"一次请求里的反复思考-行动"——`_run_core`（`runner.py`）的 while 循环，受 `max_iterations`/`stop_reason` 约束（[流程 4](../01-核心流程/04-AgentRunner.md)）。
 
 **外层之外还骑着一个独立的持续目标层**：`goal/runtime.py` 的 `GoalExecutionScope` 让 agent 跨多轮、乃至跨会话朝一个完成条件推进。它**不是 Loop 的内在机制，而是与 Loop 平级的一个设计维度**（目标怎么定、怎么验证、怎么跨轮续跑，见 [05 目标工程视角](05-目标工程视角.md)、源码主场 [流程 12](../01-核心流程/12-持续目标与Goal运行时.md)）——对应"什么时候这一整件事算做完"。
 
 从控制论看，这三层构成闭环：**编排层是控制器**（读偏差、决定下一步）、**工具层是执行器**（`ToolResult`/`is_tool_error_result` 把动作结果送回）、**验证与收敛是传感器**（`stop_reason`/`_LengthRecoveryState` 测量"离完成还差什么"），而 `CronService`/heartbeat 是**让闭环自己转起来的心跳**（[流程 9](../01-核心流程/09-子代理与自动化.md)）。这个视角把散在各篇的机制串成一个整体——也是理解"为什么状态要外置到 Session/checkpoint、而不是留在上下文窗口里"的钥匙（[领域 14](../02-代码领域/14-会话恢复与长时运行.md)）。
 
-**能力边界（二开要警惕的）**：控制论里"传感器"要独立于"执行器"，否则同一盲点既导致错误、也看不见错误。nanobot 的完成判定恰恰是**自报式**的——`GoalExecutionScope.continuation_prompt()`（`goal/runtime.py:33`）提示模型"真的做完了就调 `update_goal` 的 `action='complete'`，做不到就用 `action='block''`；是否完成由执行者自己声明，`SubagentService`（`agent/subagent.py`）是通用派生工具、没有专门的独立验收角色。**所以拿 nanobot 做长任务，若要"独立验收"，得二开自己在 hook 或子代理层补一道**——这是现成骨架没给、需要你设计的缝。
+**能力边界（二开要警惕的）**：控制论里"传感器"要独立于"执行器"，否则同一盲点既导致错误、也看不见错误。nanobot 的完成判定恰恰是**自报式**的——`GoalExecutionScope.continuation_prompt()`（`goal/runtime.py`）提示模型"真的做完了就调 `update_goal` 的 `action='complete'`，做不到就用 `action='block''`；是否完成由执行者自己声明，`SubagentService`（`agent/subagent.py`）是通用派生工具、没有专门的独立验收角色。**所以拿 nanobot 做长任务，若要"独立验收"，得二开自己在 hook 或子代理层补一道**——这是现成骨架没给、需要你设计的缝。
 
 ## 八、薄 Loop、厚 Control Plane
 

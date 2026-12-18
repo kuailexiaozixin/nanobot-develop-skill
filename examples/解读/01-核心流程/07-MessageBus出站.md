@@ -6,7 +6,7 @@
 
 Loop 产出的 `OutboundMessage` 经 Bus 出站队列回到 Channel，投递给用户。回程不是"把 content 塞进消息发出去"这么简单——`TurnDelivery` 负责路由、代次校验、来源标注、完成事件、失败通知。
 
-## 二、`publish_outbound()`（queue.py:48）
+## 二、`publish_outbound()`（queue.py）
 
 ```python
 async def publish_outbound(self, msg: OutboundMessage) -> None:
@@ -17,9 +17,9 @@ async def publish_outbound(self, msg: OutboundMessage) -> None:
 
 - `prepare_outbound` 让 channel 投递层在入队前准备/记录 envelope；
 - Channel adapter 从 `consume_outbound()` 取消息，负责 wire 投影（见[流程 1](01-Channel.md)）；
-- `publish_event()`（queue.py:54）把 typed event 包装成 OutboundMessage 走同一出站契约——流式 delta/状态卡片走这条路。
+- `publish_event()`（queue.py）把 typed event 包装成 OutboundMessage 走同一出站契约——流式 delta/状态卡片走这条路。
 
-## 三、`TurnDelivery.complete()`：投递的真相（turn_delivery.py:339）
+## 三、`TurnDelivery.complete()`：投递的真相（turn_delivery.py）
 
 `_dispatch_one`（[流程 3](../01-核心流程/03-AgentLoop.md)）调用 `delivery.complete(response, ...)`，源码做了很多事：
 
@@ -31,7 +31,7 @@ async def publish_outbound(self, msg: OutboundMessage) -> None:
 6. **DeliveryRequest**：从输入 metadata + session key + generation 构造投递请求，附上后再 `bus.publish_outbound(response)`；
 7. **完成事件**：`_publish_completion(outcome="failed"/"completed", failure_kind/attempts/message ...)`——含模型重试次数等可观测字段。
 
-## 四、Loop 侧的 respond stage（loop.py:2296）
+## 四、Loop 侧的 respond stage（loop.py）
 
 `_prepare_outbound()`（流程 3 Stage 8）：
 - `delivery.record_stop_reason()` 归类；

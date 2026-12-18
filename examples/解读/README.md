@@ -120,10 +120,11 @@
 | `schema.py`、`loader.py`、`paths.py`、`max_tokens`、`context_window_tokens`、`max_tool_iterations` | `config/` | [08 配置与路径体系](02-代码领域/08-配置与路径体系.md) |
 | `render_template()`、`templates/agent/`、`_snippets/untrusted_content.md`、`load_workspace_prompt_override()` | `utils/prompt_templates.py`、`utils/workspace_prompts.py`、`templates/agent/` | [09 提示词模板与软约束面](02-代码领域/09-提示词模板与软约束面.md) |
 | `record_source()`、`capture_sources()`、`PromptSourcesEvent`、`ContextNode`/`ContextEdge`、`merge_graph()`、`graph_from_sources()`、`parse_context_graph()`、`SourceReceipt` | `context_sources.py`、`context_graph.py`、`file_references.py` | [10 上下文来源与图谱](02-代码领域/10-上下文来源与图谱.md) |
-| `LLMCallRecord`、`LLMUsage`、SQLite `llm_calls` 表、`LLMUsageSource`、`MAX_CALLS_RETAINED`、`MAX_DAYS_RETAINED`、`evaluate_response()` | `llm_usage/`、`utils/evaluator.py` | [11 用量账本与成本观测](02-代码领域/11-用量账本与成本观测.md) |
+| `LLMCallRecord`、`LLMUsage`、SQLite `llm_calls` 表、`LLMUsageSource`、`MAX_CALLS_RETAINED`、`MAX_DAYS_RETAINED` | `llm_usage/` | [11 用量账本与成本观测](02-代码领域/11-用量账本与成本观测.md) |
 | `UpdatePlan`、`UpdatePlans`、`ReleaseCatalogue`、`ReleaseFeed`、`Phase`、`JobStatus`、`InstallationSnapshot`、`BackupSource`、`installation_lock.py`、`release_trust.py` | `update_*.py`、`releases.py`、`installation_*.py` | [12 安装更新与迁移](02-代码领域/12-安装更新与迁移.md) |
 | `build_sandbox_argv()`、`_bwrap`、`_seatbelt`、`_BACKENDS`、`resolve_sandbox_launcher()`、`supported_sandbox_backend()`、`ProcessTree`、`spawn_process_tree()`、`WindowsJob`、`ExecSessionManager`、`open_redirected_get()` | `execution/`、`security/sandbox_launcher.py`、`agent/tools/shell.py`、`agent/tools/exec_session.py` | [13 执行层与沙箱隔离](02-代码领域/13-执行层与沙箱隔离.md) |
 | `RUNTIME_CHECKPOINT_KEY`、`PENDING_FOLLOWUPS_KEY`、`runtime_checkpoint_is_well_formed()`、`restore_runtime_checkpoint()`、`record_pending_followup()`、`RecoveryCoordinator`、`snapshot_capacity()`、`UNFINISHED_TAIL` | `session/recovery.py`、`session/sqlite_archive.py`、`session/snapshot_capacity.py`、`webui/recovery.py` | [14 会话恢复与长时运行](02-代码领域/14-会话恢复与长时运行.md) |
+| `ContextGovernor`、`ContextGovernanceConfig`、`ContextCompactionState`、`ModelRequestState`、`ensure_request_fits()`、`_compact_request_history()`、`normalize_tool_result()`、`ContextWindowExceededError` | `agent/context_governance.py`、`agent/runner.py` | [15 上下文治理与预算](02-代码领域/15-上下文治理与预算.md) |
 
 ### 组三 · 扩展类型
 
@@ -188,4 +189,4 @@
 - **逐项成篇**：Core Flow 各环节、Main Files 各 Area、Extension Points 各种类、各接入路线分别成篇，相关深度章节就近并入，不合并。
 - **咬合成链**：每篇标"链位置"，用链标记首尾相接；每组有 README 收口、交棒下一组。
 - **深度章节融入**：[architecture.md](../../docs/architecture.md) 的 Loop vs Runner、Context Budgets、Config and Paths、Memory and Sessions、Security、Testing 等章节，就近并入最相关的专题，不另起炉灶、避免重复。
-- **双向检索**：本索引提供两个入口——[按问题定位](#按问题定位)按"道→术→代码→缝→实战→外部"顺序（顺着读，知道要了解什么但不知在哪篇时用）；[按符号定位](#按符号定位-倒着找符号--篇)按"符号→模块→篇"反查（倒着找，知道类名/函数名时用）。两条入口互补、同处一篇。
+- **双向检索**：本索引提供两个入口——[按问题定位](#按问题定位)按"道→术→代码→缝→实战→外部"顺序（顺着读，知道要了解什么但不知在哪篇时用）；[按符号定位](#按符号定位倒着找符号--篇)按"符号→模块→篇"反查（倒着找，知道类名/函数名时用）。两条入口互补、同处一篇。

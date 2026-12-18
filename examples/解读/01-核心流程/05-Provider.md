@@ -6,7 +6,7 @@
 
 Provider 把"给模型发消息"适配到各家 LLM 服务：认证、端点/模型规则、请求字段、托管工具、错误映射都由 provider adapter 处理；Runner 只面向 `LLMProvider` 抽象。
 
-## 二、`ProviderSpec`：元数据的单一事实源（registry.py:53）
+## 二、`ProviderSpec`：元数据的单一事实源（registry.py）
 
 一篇真正的"声明式元数据"范本，字段非常多，关键分组：
 
@@ -21,11 +21,11 @@ Provider 把"给模型发消息"适配到各家 LLM 服务：认证、端点/模
 | 认证类型 | `is_oauth` / `is_direct` / `is_transcription_only` | OAuth（Codex）、直连（用户全给）、仅转录 |
 | Responses | `responses: ResponsesCapabilities | None` | 共享 Responses 路径的模型规则/推理重放/回退策略 |
 
-`PROVIDERS: tuple[ProviderSpec, ...]`（registry.py:268）是注册表，**顺序即优先级**；`find_by_name()`、`create_dynamic_spec()`（自定义 provider）在尾部。
+`PROVIDERS: tuple[ProviderSpec, ...]`（registry.py）是注册表，**顺序即优先级**；`find_by_name()`、`create_dynamic_spec()`（自定义 provider）在尾部。
 
 **设计洞察**：一个 `ProviderSpec` 把"如何接入某家"的所有知识集中声明，环境变量、配置匹配、状态展示、模型目录、推理控制全从它派生——这正是[拓展 1](./../03-扩展类型/01-Provider.md)只需"加 spec + 加 schema 字段"的原因。
 
-## 三、选择路由：`resolve_provider_route()`（routing.py:93）
+## 三、选择路由：`resolve_provider_route()`（routing.py）
 
 源码实现比 [architecture.md § Providers](../../../docs/architecture.md#providers) 的描述更精确。流程：
 
@@ -39,7 +39,7 @@ Provider 把"给模型发消息"适配到各家 LLM 服务：认证、端点/模
   - 需要 key 但 OAuth/local/direct 豁免 → 报 "No API key configured"；
 6. 返回 `ProviderRoute(model, provider_name, provider_config, spec, backend, model_api)`。
 
-`resolve_automatic_model_api()`（routing.py:166）处理自动 API 选择，`validate_provider_setup()`（195）做配置校验。
+`resolve_automatic_model_api()`（routing.py）处理自动 API 选择，`validate_provider_setup()`做配置校验。
 
 ## 四、实现分布
 

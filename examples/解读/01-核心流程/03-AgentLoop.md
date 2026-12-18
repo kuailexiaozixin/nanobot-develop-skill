@@ -4,7 +4,7 @@
 
 ## 一、AgentLoop 到底负责什么（边界先行）
 
-源码类注释（`loop.py:221`）写得很克制——"receives / builds / calls / executes / sends"，但真正的职责边界在 [architecture.md § Agent Loop vs Agent Runner](../../../docs/architecture.md#agent-loop-vs-agent-runner) 与代码里更精确：
+源码类注释（`loop.py`）写得很克制——"receives / builds / calls / executes / sends"，但真正的职责边界在 [architecture.md § Agent Loop vs Agent Runner](../../../docs/architecture.md#agent-loop-vs-agent-runner) 与代码里更精确：
 
 - **AgentLoop `own` 面向通道的一轮**：会话/工作区选择、上下文装配、hook/进度/通道元数据接线、outbound 投递；
 - **AgentRunner `own` 面向模型的循环**（[流程 4](04-AgentRunner.md)）：provider 调用、流式、工具执行、迭代控制。
@@ -17,14 +17,14 @@
 
 | 层 | 循环体 | 职责 | 关键方法 |
 |---|---|---|---|
-| **调度层** | `run()` 常驻循环（`loop.py:1339`） | 从 bus 取消息、分派到 per-session 队列、响应 `/stop` | `run` / `_dispatch_inbound` / `_run_session_queue` |
-| **执行层** | 一轮内的 7-stage 流水线 | 把单条消息加工成一次完整 agent 回合 | `_process_message`（`loop.py:1802`） |
+| **调度层** | `run()` 常驻循环（`loop.py`） | 从 bus 取消息、分派到 per-session 队列、响应 `/stop` | `run` / `_dispatch_inbound` / `_run_session_queue` |
+| **执行层** | 一轮内的 7-stage 流水线 | 把单条消息加工成一次完整 agent 回合 | `_process_message`（`loop.py`） |
 
 很多"loop 卡住/并发异常"的问题，根源是把这两层混为一谈。
 
 ## 三、调度层：常驻循环与 per-session 队列
 
-### 3.1 `run()` 常驻取消息（loop.py:1339）
+### 3.1 `run()` 常驻取消息（loop.py）
 
 ```python
 while self._running:
@@ -44,7 +44,7 @@ while self._running:
 2. **1 秒 timeout 不是轮询空转**，而是给 `/stop` 取消与 idle compact 检查让出时机；超时即检查过期会话/压缩是否到期。
 3. **CancelledError 分类处理**：区分"真任务取消"（`task_is_cancelling()` 或已停）与集成层泄漏的 CancelledError，后者只告警不退出——防止第三方把循环误停。
 
-### 3.2 `_dispatch_inbound()` 分流（loop.py:1383）
+### 3.2 `_dispatch_inbound()` 分流（loop.py）
 
 消息按优先级分三条路：
 - **discard 控制消息** → `discard_session(key)`；
@@ -71,7 +71,7 @@ else:
 - **deferred 队列**：`SessionInbox` 除主 FIFO 外还有 `_deferred` deque（`defer()`/`next_turn()`），用于"idle-only"轮次（如 automation），主队列空了才消费；
 - **准入串行化**：`enqueue()` 用 `_admission_lock(key)` 保证"检查-准备-入队"原子，且 `close_admission()` 时拒绝新工作。
 
-### 3.4 `_run_session_queue()`：单 worker 的生命周期（loop.py:1496）
+### 3.4 `_run_session_queue()`：单 worker 的生命周期（loop.py）
 
 ```python
 while self._pending_queues.get(session_key) is pending:
@@ -87,23 +87,23 @@ while self._pending_queues.get(session_key) is pending:
 
 ## 四、执行层：一轮的 7-stage 流水线
 
-`_process_message()`（`loop.py:1802`）把一条消息编排成有序 stage，每个 stage 用 `_run_turn_stage()` 包裹（计时 + 结构化日志 `event="turn_stage"` / stage / outcome / duration_ms）：
+`_process_message()`（`loop.py`）把一条消息编排成有序 stage，每个 stage 用 `_run_turn_stage()` 包裹（计时 + 结构化日志 `event="turn_stage"` / stage / outcome / duration_ms）：
 
 ```text
 restore → compact → command → [resolve scope] → build → run → save → respond
 ```
 
-### Stage 1 · restore（`_restore_turn`, loop.py:2037）
+### Stage 1 · restore（`_restore_turn`, loop.py）
 
 - 用户消息带媒体时，`reference_non_image_attachments()` 把非图片附件转成引用、图片留在 `msg.media`；
 - 取 session：`require_existing_session` 或指定了 `session_generation` 时 `read_replay`（必须存在且 generation 匹配），否则 `get_replay`；
 - `delivery.bind_session_generation()` 绑定代次，后续投递都校验这一代。
 
-### Stage 2 · compact（`_compact_session`, loop.py:2080）
+### Stage 2 · compact（`_compact_session`, loop.py）
 
 检查是否需要压缩会话历史（由 runner 的 compaction 状态驱动），为 build 阶段准备精简 transcript。
 
-### Stage 3 · command（`_dispatch_command`, loop.py:2089）
+### Stage 3 · command（`_dispatch_command`, loop.py）
 
 斜杠命令在此拦截；返回 `True` 表示已处理（如 `/model`、`/stop`），直接记录 `outcome="command"` 并 return——**命令不走 LLM**。这里只看到"拦截"这个动作；命令本身怎么被识别、15 个核心命令怎么注册、消息怎么被改写，见[流程 11 命令路由与斜杠指令](11-命令路由与斜杠指令.md)。`/goal` 改写后的持续目标怎么跨轮推进，见[流程 12 持续目标与 Goal 运行时](12-持续目标与Goal运行时.md)。
 
@@ -111,7 +111,7 @@ restore → compact → command → [resolve scope] → build → run → save �
 
 解析有效工作区范围（agent workspace vs project workspace，见[领域 4](../02-代码领域/04-上下文构建.md)），随后 `with self.context.prompt_scope(scope.project_path)` 在该范围内 build/run。
 
-### Stage 5 · build（`_build_turn`, loop.py:2146）
+### Stage 5 · build（`_build_turn`, loop.py）
 
 这是"装配上下文"的核心，逐行看它做什么：
 - **确定 runtime**：没传就用 `runtime_for_session(session)`（含 session 级模型预设/覆盖），`on_runtime_admitted` 回调通知上层；
@@ -120,7 +120,7 @@ restore → compact → command → [resolve scope] → build → run → save �
 - **runtime context blocks**：用户轮才解析（技能 `$skill`、iteration-limit 提示、工具提供的运行时上下文等，见[流程 8](08-State.md)）；
 - **用户消息提前落库**：`_persist_user_message_early()`——"先落输入再调模型"，崩溃恢复时输入不丢。
 
-### Stage 6 · run（`_run_turn` → `_run_agent_loop`, loop.py:2203 / 1086）
+### Stage 6 · run（`_run_turn` → `_run_agent_loop`, loop.py / 1090）
 
 `_run_turn_stage(ctx, "run", self._run_turn)` 外层有关键异常兜底：
 
@@ -133,7 +133,7 @@ except (ArchiveError, ContextWindowExceededError):
   raise
 ```
 
-`_run_turn` 调用 `_run_agent_loop`，后者是**依赖注入的集大成者**（`loop.py:1086`）：
+`_run_turn` 调用 `_run_agent_loop`，后者是**依赖注入的集大成者**（`loop.py`）：
 - 用 `ExitStack` 管理一组 contextvars 的绑定与复位：`bind_file_states`（每 session 一份文件读写追踪）、`bind_request_context`、`bind_workspace_scope`、`prompt_scope`；
 - 构造 `PendingInputs`（把 mid-turn 注入、follow-up、subagent 待处理输入统一喂给 runner 的 `injection_callback`）；
 - `build_agent_turn_hook(AgentTurnHookSpec(...))` 组装 hook 链（见第六节）；
@@ -141,7 +141,7 @@ except (ArchiveError, ContextWindowExceededError):
 
 **Loop 不自己调模型**，它把一切交给 Runner，只在结果回来后处理 stop_reason、补发 stream（max_iterations 时把最终内容推过 stream，避免飞书卡片空白）。
 
-### Stage 7 · save（`_persist_turn`, loop.py:2239）
+### Stage 7 · save（`_persist_turn`, loop.py）
 
 - 计算 `turn_latency_ms`、记录 usage/failure；
 - `save_skip_for_turn()` 决定跳过几条消息（避免用户消息重复落库——`input_persisted_early` 时少存一条）；
@@ -149,7 +149,7 @@ except (ArchiveError, ContextWindowExceededError):
 - 若 provider compaction 生效，清空不可移植的 `provider_state`；
 - `finish_turn(session)` 提交代次，发布 `session_turn_persisted` 事件。
 
-### Stage 8 · respond（`_prepare_outbound`, loop.py:2296）
+### Stage 8 · respond（`_prepare_outbound`, loop.py）
 
 - `delivery.record_stop_reason()` 归类失败；`suppress_response`（工具已通过 message 工具发过）或 subagent 通道 → 不再回；
 - 按 USER/SYSTEM/failure 分别构造 `OutboundMessage`；`_assemble_outbound` 带 `StreamedResponseEvent`、latency metadata。
@@ -160,9 +160,9 @@ except (ArchiveError, ContextWindowExceededError):
 
 两个容易忽略、但对"循环正确性"至关重要的细节：
 
-**只读并发、写串行**。一轮里模型可能同时发出多个 tool call，`agent/tools/execution.py` 的批处理函数按 `concurrency_safe` 分批：标记为并发安全的工具（本质是无副作用的只读工具，`base.py` 里 `concurrency_safe = read_only and not exclusive`）连续聚成一批并行执行，其余工具各自成批串行（`execution.py:330` 的 `_partition_tool_batches`）——遇到一个非安全工具就切断当前批、它独占一批。这样只读的 `read_file`/`web_search` 能提速，而 `edit_file`/`exec` 不会并发写坏状态。这是"能力标记驱动调度"的最小实现（契约见[流程 6 Tools](06-Tools.md)、[拓展 3 Tool](../03-扩展类型/03-Tool.md)）。
+**只读并发、写串行**。一轮里模型可能同时发出多个 tool call，`agent/tools/execution.py` 的批处理函数按 `concurrency_safe` 分批：标记为并发安全的工具（本质是无副作用的只读工具，`base.py` 里 `concurrency_safe = read_only and not exclusive`）连续聚成一批并行执行，其余工具各自成批串行（`execution.py` 的 `_partition_tool_batches`）——遇到一个非安全工具就切断当前批、它独占一批。这样只读的 `read_file`/`web_search` 能提速，而 `edit_file`/`exec` 不会并发写坏状态。这是"能力标记驱动调度"的最小实现（契约见[流程 6 Tools](06-Tools.md)、[拓展 3 Tool](../03-扩展类型/03-Tool.md)）。
 
-**用户插话排队并入后续轮**。`runner.py` 的 `drain_inputs()`（`:575`）在每次模型调用前排空注入消息（运行中用户新发的消息、子代理回填、后续请求），`admit_inputs()` 把它们并进上下文；日志里以 `[content hidden]` 脱敏预览。对应 `SessionInbox` 的 deferred/idle-only 轮次（第三节）——运行中的插话不打断当前模型调用，而是排队到下一个边界注入，与主流 coding agent "steering messages 先排队、并入后续调用"的做法一致（[流程 2 入站](02-MessageBus入站.md)）。
+**用户插话排队并入后续轮**。`runner.py` 的 `drain_inputs()`在每次模型调用前排空注入消息（运行中用户新发的消息、子代理回填、后续请求），`admit_inputs()` 把它们并进上下文；日志里以 `[content hidden]` 脱敏预览。对应 `SessionInbox` 的 deferred/idle-only 轮次（第三节）——运行中的插话不打断当前模型调用，而是排队到下一个边界注入，与主流 coding agent "steering messages 先排队、并入后续调用"的做法一致（[流程 2 入站](02-MessageBus入站.md)）。
 
 ### 5.1 三层锁
 
@@ -174,12 +174,12 @@ except (ArchiveError, ContextWindowExceededError):
 
 ### 5.2 取消语义：区分"用户 stop"与"网关关停"
 
-`_dispatch_one`（`loop.py:1547`）的 CancelledError 分支是全文最精细的一段：
+`_dispatch_one`（`loop.py`）的 CancelledError 分支是全文最精细的一段：
 
 - **用户 `/stop`**：`_pending_queues.is_discarding(key)` 为真 → 走"固化部分输出"路径——`restore_runtime_checkpoint(session)` + `finish_turn()`，让下一轮能看到已完成的 tool result；
 - **网关关停**：`_preserve_inflight_turns_on_shutdown` 为真 → 直接抛出、**保留检查点原样**，供 `RecoveryCoordinator` 提供显式 Continue。
 
-`_request_worker_cancellation()`（`loop.py:859`）只 cancel "未 done 且未 cancelling" 的任务——正在取消的任务拥有自己的清理权，第二次 cancel 会打断清理。
+`_request_worker_cancellation()`（`loop.py`）只 cancel "未 done 且未 cancelling" 的任务——正在取消的任务拥有自己的清理权，第二次 cancel 会打断清理。
 
 ### 5.3 迭代上限的跨轮提示（`session/turn_continuation.py`）
 
@@ -191,7 +191,7 @@ Runner 因工具迭代上限停下后，`record_iteration_limit(metadata, "max_i
 
 ## 六、Hook 生命周期：横切一切的观测面
 
-`AgentHook`（`hook.py:70`）定义了一整条生命周期回调，由 `CompositeHook`（`hook.py:179`）扇出到多个 hook：
+`AgentHook`（`hook.py`）定义了一整条生命周期回调，由 `CompositeHook`（`hook.py`）扇出到多个 hook：
 
 - **run 级**：`before_run` / `after_run` / `on_error` / `on_finally`（`on_finally` 无论成败都执行、且自身异常被隔离）；
 - **迭代级**：`before_model_request` / `before_iteration` / `after_iteration`；
@@ -207,10 +207,10 @@ Runner 因工具迭代上限停下后，`record_iteration_limit(metadata, "max_i
 
 | 要素 | nanobot 的落点 | 源码 |
 |---|---|---|
-| **目标** | 用户消息 + `GoalExecutionScope` 的完成条件 | `goal/runtime.py:22` |
-| **验收/停止** | `stop_reason` 判定（`completed`/`max_iterations`/`error`…） | `runner.py:292` |
-| **权限** | workspace scope（`workspace_scopes.for_turn`）、tool 能力标记 | Stage 4 / `tools/base.py:97` |
-| **预算** | `spec.max_iterations`、`context_window_tokens`、tool-result 截断 | `runner.py:258` |
+| **目标** | 用户消息 + `GoalExecutionScope` 的完成条件 | `goal/runtime.py` |
+| **验收/停止** | `stop_reason` 判定（`completed`/`max_iterations`/`error`…） | `runner.py` |
+| **权限** | workspace scope（`workspace_scopes.for_turn`）、tool 能力标记 | Stage 4 / `tools/base.py` |
+| **预算** | `spec.max_iterations`、`context_window_tokens`、tool-result 截断 | `runner.py` |
 | **进度** | `Session` 双历史 + checkpoint、`last_consolidated` | `session/manager.py`、`turn_continuation.py` |
 | **推进方式** | `followup_requested` / `_continuation_prompt` / `CronService` 心跳 | `runner.py`、[流程 9](09-子代理与自动化.md) |
 
