@@ -174,7 +174,7 @@ def main() -> int:
         if drift and strict:
             hard_fail += 1
         if drift:
-            print("    ↳ 提示：上游有更新，同步后需跑线②③复核")
+            print("    -> 提示：上游有更新，同步后需跑线②③复核")
     else:
         print("    （跳过）")
 
@@ -183,7 +183,7 @@ def main() -> int:
         l2, stale = line2_structure()
         print("\n".join(l2) or "    （无登记锚点）")
         hard_fail += stale
-        print(f"    ↳ {stale} 条 STALE" if stale else "    ↳ 全部一致")
+        print(f"    -> {stale} 条 STALE" if stale else "    -> 全部一致")
     else:
         print("    （跳过）")
 
