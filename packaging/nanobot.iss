@@ -37,6 +37,26 @@ Name: "addpath"; Description: "将安装目录加入 PATH(可在任意终端运�
 ; WebView2 运行时: 原生窗口壳依赖; 缺失时安装完成后静默运行随包的 bootstrapper
 Name: "webview2runtime"; Description: "确保 WebView2 运行时(原生窗口壳需要, 主流系统已自带)"; GroupDescription: "运行环境:"; Flags: checkedonce
 
+[InstallDelete]
+; 升级安装前清场: 删除旧程序文件, 让新版全量复制, 杜绝旧版残留。
+; 背景: [Files] 只做"复制", 同名文件覆盖 + 新增文件就位, 但旧版有而新版
+; 已删除的文件(旧 .py 模块 / 旧静态资源 / 旧 .pyd)会永久残留 -- 上游每次
+; 构建都删文件/改名, 残留会撑大体积, 更危险的是 _internal 里的幽灵模块
+; 会被 import 命中, 出现"那个 bug 模块还在执行"的假像。
+;
+; 删除范围按 onedir 实际布局精确指定(只动程序文件, 用户数据不动):
+;   {app}\_internal\          ← PyInstaller onedir 的全部程序文件与资源(最大头)
+;   {app}\Nanobot.exe         ← 主 EXE(每次构建版本号会变, 一律替换)
+;   {app}\webview2\MicrosoftEdgeWebview2Setup.exe  ← bootstrapper(每版都会重新带)
+;
+; 显式保留(勿删): webview2\nanobot\ (WebView2 用户 profile/缓存, 冷启动要
+; 重建会慢)、launch.log(历史日志)、webui-errors.log(历史错误记录)、
+; unins000.* (卸载信息, Inno 自己维护, 动了会导致无法卸载)。
+; 用户配置/会话在 %USERPROFILE%\.nanobot\(home), 不在 {app} 内, 天然安全。
+Type: filesandordirs; Name: "{app}\_internal"
+Type: files; Name: "{app}\Nanobot.exe"
+Type: files; Name: "{app}\webview2\MicrosoftEdgeWebview2Setup.exe"
+
 [Files]
 Source: "{SOURCE_DIR}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{WEBVIEW2_SETUP}"; DestDir: "{app}\webview2"; Flags: ignoreversion
