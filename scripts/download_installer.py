@@ -104,6 +104,14 @@ def _probe(url: str, timeout: int = 30) -> tuple[int, bool]:
     return 0, False
 
 
+def _clean_segments(dest: Path) -> None:
+    """清掉 dest 的所有分段残留 .partN(降级/失败/换源时调用)。
+    只删自家族文件(.part + .part0..part9),不碰主文件。"""
+    dest.with_suffix(dest.suffix + ".part").unlink(missing_ok=True)
+    for i in range(10):
+        dest.with_suffix(dest.suffix + f".part{i}").unlink(missing_ok=True)
+
+
 def _get_single(
     url: str,
     dest: Path,
@@ -167,6 +175,7 @@ def _get(
     """
     size, ranges = _probe(url, timeout=min(timeout, 30))
     if not size or not ranges or size < SEGMENT_MIN:
+        _clean_segments(dest)
         _get_single(url, dest, timeout, progress)
         return
     seg_len = -(-size // JOBS)  # 向上取整
@@ -183,6 +192,8 @@ def _get(
 
     import concurrent.futures as cf
 
+    tmp = dest.with_suffix(dest.suffix + ".part")
+
     def _one(i: int, s: int, e: int) -> None:
         p = parts[i]
         want = e - s + 1
@@ -196,18 +207,23 @@ def _get(
             raise OSError(f"段 {i} 字节数不符 {len(data)} != {want}")
         p.write_bytes(data)
 
-    with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
-        list(ex.map(lambda t: _one(*t), bounds))
-    tmp = dest.with_suffix(dest.suffix + ".part")
-    with tmp.open("wb") as out:
-        for p in parts:
-            if p.exists():
-                out.write(p.read_bytes())
-    if tmp.stat().st_size != size:
-        raise OSError(f"拼接后字节数不符 {tmp.stat().st_size} != {size}")
+    try:
+        with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
+            list(ex.map(lambda t: _one(*t), bounds))
+        with tmp.open("wb") as out:
+            for p in parts:
+                if p.exists():
+                    out.write(p.read_bytes())
+        if tmp.stat().st_size != size:
+            raise OSError(f"拼接后字节数不符 {tmp.stat().st_size} != {size}")
+    except Exception:
+        # 段阶段失败：download() 会换源重试，跨源续段易错，清掉孤儿 .partN
+        _clean_segments(dest)
+        raise
     for p in parts:
         p.unlink(missing_ok=True)
     tmp.replace(dest)
+    _clean_segments(dest)  # 双保险：成功后不应留下任何 .partN
 
 
 def _fetch_latest_release() -> dict:
@@ -301,10 +317,11 @@ def download(tag: str | None, dest_dir: Path, force: bool) -> int:
             last_err = exc
             print()
             log(f"{host} 失败（{exc}），换下一个源")
-            dest.with_suffix(dest.suffix + ".part").unlink(missing_ok=True)
+            _clean_segments(dest)
             continue
         print()
         if dest.stat().st_size == size:
+            _clean_segments(dest)
             dt = time.monotonic() - t0
             log(f"完成：{dest}")
             log(f"来源 {host}，{size/1e6:.1f} MB 用时 {dt:.0f}s（{size/1e6/max(dt,1e-6):.1f} MB/s）")
