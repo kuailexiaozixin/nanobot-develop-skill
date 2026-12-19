@@ -2,6 +2,10 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 编码工艺专题
+
+- **00 组新增独立篇 `06-编码工艺与工程原则.md`**：从权威安装源码归纳四条编码纪律——单张可 grep 表驱动（`PROVIDERS` 表）、复用阶梯（省略→仓库已有→stdlib→已有包→最小代码）、信任边界（untrusted→干净错误 + `runtime_context` 方括号转义 + `utils/atomic_file.py` 原子写）、干净工艺（类型注解/`@dataclass(slots=True)`/深层路径局部绑定/可 grep 命名）；与约束治理/可靠性工程以链接衔接不重复，四案例实质体现。更新 00 组 README 篇表与总索引按符号定位。
+
 ## Prompt Engineering 完善
 
 - **09 提示词模板与软约束面篇补三块源码级纵深**：① 渲染引擎"决定五：前缀稳定"——稳定区（identity/bootstrap/tool_contract）在前、易变区（项目路径）在后，为 provider prompt cache 让路（源码 `context.py` + `test_context_prompt_cache.py` 断言）；② 软约束封装边界——`runtime_context.py` 的 `RUNTIME_CONTEXT_TAG` + `webui_quote_runtime_context` 把 `[`/`]` 转义成 `[`/`]` 防闭合标记注入（对应 `test_webui_quote_cannot_close_the_runtime_context_envelope`）；③ §十二补 ScholarPilot（扩展点加领域提示）/QuantNodes（轻量字符串替换渲染 + 库级消费两层边界）两案例。

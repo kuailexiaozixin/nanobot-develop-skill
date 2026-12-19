@@ -91,6 +91,7 @@
 | `build_workspace_scope()`、`resolve_url_target()` | `security/workspace_access.py`、`security/network.py` | [02 约束治理与安全边界](00-方法论统领/02-约束治理与安全边界.md) |
 | 8 段装配、外部真相源三层 | `agent/context.py` | [03 上下文与记忆工程](00-方法论统领/03-上下文与记忆工程.md) |
 | `FallbackProvider`、`_PRIMARY_FAILURE_THRESHOLD`、`_CHAT_RETRY_DELAYS` | `providers/fallback_provider.py`、`providers/base.py` | [04 可靠性工程](00-方法论统领/04-可靠性工程.md) |
+| `PROVIDERS`、`ProviderSpec`、`RUNTIME_CONTEXT_TAG`、`_atomic_write`、`@dataclass(slots=True)` | `providers/registry.py`、`runtime_context.py`、`cron/service.py`、`utils/atomic_file.py` | [06 编码工艺与工程原则](00-方法论统领/06-编码工艺与工程原则.md) |
 
 ### 组一 · 核心流程
 

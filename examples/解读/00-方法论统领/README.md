@@ -18,6 +18,7 @@
 | [03 上下文与记忆工程](03-上下文与记忆工程.md) | 唯一真相源、渐进加载、压缩、跨会话记忆、四类策略与失效缓解 | context.py、memory.py、context_governance.py |
 | [04 可靠性工程](04-可靠性工程.md) | 降级容错、事件可观测、错误工程 | fallback_provider.py、events.py、tools/registry.py |
 | [05 目标工程视角](05-目标工程视角.md) | 长期负责一件事：先定验收、单目标不变量、等待入状态、完成需验证、主动不扰人、唤醒与停止、反馈复利 | goal/、session/goal_state.py、cron/、triggers/、dream/heartbeat、memory（与 Loop 平级的独立维度） |
+| [06 编码工艺与工程原则](06-编码工艺与工程原则.md) | 从源码归纳的编码纪律：单表驱动/复用阶梯/信任边界/干净工艺 | providers/registry.py、runtime_context.py、utils/atomic_file.py、runner.py |
 
 **读法**：本组讲"道"，[组一](../01-核心流程/README.md)之后讲"术"。每篇都让各实例（Finclaw/Nanopilot/ScholarPilot）落回各自怎么体现这些设计原则。
 
