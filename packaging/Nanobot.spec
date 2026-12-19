@@ -84,19 +84,25 @@ _CHANNEL_PACKAGES = (
     "botpy",           # QQ（pip 名 qq-botpy）
     "telegram",        # Telegram（pip 名 python-telegram-bot）
     "socksio",
+    # extras 传递依赖中代码尚未被 PyInstaller 自动收集的
+    "colorama", "requests_toolbelt", "apscheduler", "tzlocal",
 )
 # dist-info 元数据用 pip 发行版名（与 import 名不同）。
 # 必须收进 frozen 包，否则 nanobot 的 optional_features.requirement_installed()
 # 找不到发行版、判 installed=False、用户还得点"下载"。
+# 6 平台依赖的完整闭包（含 extras 传递依赖如 qrcode[pil]→pillow、
+# telegram[socks,webhooks]→tornado/httpx[socks]）。
+# optional_features.requirement_installed() 会递归检查整条依赖链的 dist-info，
+# 少一个就判 installed=False，所以这里把闭包全部 copy_metadata（重复无害）。
 _CHANNEL_DIST_NAMES = (
-    "lark-oapi",
-    "dingtalk-stream",
-    "wecom-aibot-sdk-python",
-    "qrcode",
-    "pycryptodome",
-    "qq-botpy",
-    "python-telegram-bot",
-    "socksio",
+    "lark-oapi", "dingtalk-stream", "wecom-aibot-sdk-python",
+    "qrcode", "pycryptodome", "qq-botpy", "python-telegram-bot", "socksio",
+    # extras 传递依赖
+    "pillow", "colorama", "tornado", "requests-toolbelt", "apscheduler",
+    "tzlocal", "tzdata", "httpx", "anyio", "h11", "httpcore", "idna",
+    "certifi", "charset-normalizer", "urllib3", "aiohttp", "aiosignal",
+    "aiohappyeyeballs", "frozenlist", "multidict", "yarl", "propcache",
+    "attrs", "typing-extensions", "pyyaml", "requests", "websockets",
 )
 # PyInstaller 6.x collect_all 返回顺序是 (datas, binaries, hiddenimports)。
 # 注意不是 (hiddenimports, datas, binaries) —— 搞反会把 datas 的 (src,dst) tuple

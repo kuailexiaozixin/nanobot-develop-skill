@@ -126,7 +126,7 @@ jobs:
           # 决定性断言：frozen 包内必须有依赖的 dist-info 元数据，否则 nanobot 判 installed=False。
           # 只验构建环境 import 会假绿（run71 的教训：装上了但没进 frozen 包）。
           $internal = "dist/Nanobot/_internal"
-          $dists = @('lark_oapi','dingtalk_stream','wecom_aibot_sdk_python','qrcode','pycryptodome','qq_botpy','python_telegram_bot','socksio')
+          $dists = @('lark_oapi','dingtalk_stream','wecom_aibot_sdk_python','qrcode','pycryptodome','qq_botpy','python_telegram_bot','socksio','pillow','tornado','colorama','requests_toolbelt')
           foreach ($d in $dists) {
             $hit = Get-ChildItem -Path $internal -Directory -Filter "$d-*.dist-info" -ErrorAction SilentlyContinue | Select-Object -First 1
             if (-not $hit) { throw "dist-info missing in frozen package: $d (installed would be False)" }
