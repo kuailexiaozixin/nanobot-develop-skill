@@ -2,6 +2,10 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## Prompt Engineering 完善
+
+- **09 提示词模板与软约束面篇补三块源码级纵深**：① 渲染引擎"决定五：前缀稳定"——稳定区（identity/bootstrap/tool_contract）在前、易变区（项目路径）在后，为 provider prompt cache 让路（源码 `context.py` + `test_context_prompt_cache.py` 断言）；② 软约束封装边界——`runtime_context.py` 的 `RUNTIME_CONTEXT_TAG` + `webui_quote_runtime_context` 把 `[`/`]` 转义成 `[`/`]` 防闭合标记注入（对应 `test_webui_quote_cannot_close_the_runtime_context_envelope`）；③ §十二补 ScholarPilot（扩展点加领域提示）/QuantNodes（轻量字符串替换渲染 + 库级消费两层边界）两案例。
+
 ## 其他组补齐 QuantNodes
 
 - **本体篇实质体现第四案例**：在 SDK 篇（库级消费门面 `Nanobot.from_config`）、Tools 篇（工具注入 Registry + `_filter_tools`/`SDKCaptureHook`）、可靠性篇（延迟导入降级 `NanobotNotInstalled`）、入口部署篇（单进程共存）、子代理自动化篇（`register_system_job` 叠加领域 cron）、安装更新篇（`[agent]` optional extra）、WS 协议篇（配置化开启 channel）、Web API 篇、约束治理篇（领域权限规则引擎）、上下文记忆篇（`QuantDreamHook` 领域记忆）各补一条源码级做法。
