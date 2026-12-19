@@ -52,15 +52,6 @@ jobs:
           if (Test-Path upstream/tui) { Remove-Item -Recurse -Force upstream/tui }
           if (Test-Path upstream/tests) { Remove-Item -Recurse -Force upstream/tests }
           if (Test-Path upstream/images) { Remove-Item -Recurse -Force upstream/images }
-          # 定制：移除不预置的聊天平台。channels/registry.py 用 pkgutil 扫描目录，
-          # 删目录即从 WebUI 列表消失、也不会被 PyInstaller 收集。
-          # 注意 whatsapp_agent(WhatsApp Agent Platform)与 whatsapp(旧版)是两个目录，
-          # 截图要移除的是 whatsapp_agent；此处两个都删(本项目不需要 WhatsApp)。
-          $drop = @('linear','mattermost','napcat','signal','whatsapp_agent','whatsapp')
-          foreach ($c in $drop) {
-            $p = Join-Path 'upstream/nanobot/channels' $c
-            if (Test-Path $p) { Remove-Item -Recurse -Force $p; Write-Host "removed channel: $c" }
-          }
 
       - name: Resolve WebUI dist from PyPI wheel (no Bun needed)
         shell: pwsh
@@ -77,14 +68,6 @@ jobs:
           $env:NANOBOT_SKIP_WEBUI_BUILD = "1"
           python -m pip install ./upstream
           python -m pip install pyinstaller==6.22.3
-          # 定制：预置 6 个聊天平台的运行依赖，让 PyInstaller 收进 frozen 包，
-          # 用户装完无需点"下载"即可启用（对应 manifest.py 的 ChannelPlugin.dependencies）。
-          python -m pip install "lark-oapi>=1.5.0,<2.0.0" `
-            "dingtalk-stream>=0.24.0,<1.0.0" `
-            "wecom-aibot-sdk-python>=0.1.7,<0.2.0" `
-            "qrcode[pil]>=8.0" "pycryptodome>=3.20.0" `
-            "qq-botpy>=1.2.0,<2.0.0" `
-            "python-telegram-bot[socks,webhooks]>=22.6,<23.0" "socksio>=1.0.0,<2.0.0"
           # pywebview 原生壳(WebView2 窗口): 与本机实测组合同版本, 壳不可用时自动回退系统浏览器
           python -m pip install pywebview==6.2.1 pythonnet==3.2.1
 
@@ -108,30 +91,6 @@ jobs:
         shell: pwsh
         run: |
           python -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging/Nanobot.spec
-
-      - name: Verify channel customization (drop 5 / preset 6)
-        shell: pwsh
-        run: |
-          # 定制验收：frozen 包内不预置的平台目录必须不存在，预置的必须存在。
-          $ch = "dist/Nanobot/_internal/nanobot/channels"
-          $drop = @('linear','mattermost','napcat','signal','whatsapp_agent','whatsapp')
-          $keep = @('feishu','dingtalk','wecom','weixin','qq','telegram')
-          foreach ($c in $drop) {
-            if (Test-Path (Join-Path $ch $c)) { throw "channel should be removed but exists: $c" }
-          }
-          foreach ($c in $keep) {
-            if (-not (Test-Path (Join-Path $ch $c))) { throw "preset channel missing: $c" }
-          }
-          Write-Host "channel dirs OK: dropped=$($drop -join ',') kept=$($keep -join ',')"
-          # 决定性断言：frozen 包内必须有依赖的 dist-info 元数据，否则 nanobot 判 installed=False。
-          # 只验构建环境 import 会假绿（run71 的教训：装上了但没进 frozen 包）。
-          $internal = "dist/Nanobot/_internal"
-          $dists = @('lark_oapi','dingtalk_stream','wecom_aibot_sdk_python','qrcode','pycryptodome','qq_botpy','python_telegram_bot','socksio','pillow','tornado','colorama','requests_toolbelt')
-          foreach ($d in $dists) {
-            $hit = Get-ChildItem -Path $internal -Directory -Filter "$d-*.dist-info" -ErrorAction SilentlyContinue | Select-Object -First 1
-            if (-not $hit) { throw "dist-info missing in frozen package: $d (installed would be False)" }
-          }
-          Write-Host "dist-info OK: all preset channel deps present in frozen package"
 
       - name: Locate ISCC (choco may install to x64 or x86 path)
         id: iscc
