@@ -98,10 +98,13 @@ _CHANNEL_DIST_NAMES = (
     "python-telegram-bot",
     "socksio",
 )
+# PyInstaller 6.x collect_all 返回顺序是 (datas, binaries, hiddenimports)。
+# 注意不是 (hiddenimports, datas, binaries) —— 搞反会把 datas 的 (src,dst) tuple
+# 灌进 hiddenimports，令 Analysis 在 re.search(..., modnm) 处抛 TypeError。
 _channel_hidden, _channel_datas, _channel_binaries = [], [], []
 for _pkg in _CHANNEL_PACKAGES:
     try:
-        _hi, _da, _bi = collect_all(_pkg)
+        _da, _bi, _hi = collect_all(_pkg)
         _channel_hidden += _hi
         _channel_datas += _da
         _channel_binaries += _bi
