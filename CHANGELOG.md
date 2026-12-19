@@ -10,6 +10,11 @@
 
 - **解读集案例呈现方式重构**：删去各篇独立的「各实例怎么体现/各实例覆盖」小节（原多为突兀罗列），把四案例的源码佐证融入正文对应机制段落——以例为证（如 Channel 篇用 Nanopilot 反向利用印证发现机制、Tool 篇用四种注册法印证注册路径、可靠性篇用四案例印证三套机制）。低关联的「各实例均未用 MCP」等直接删除；同步重排受影响的节号、修正交叉引用与标题粘连。
 
+## 知识分层补充与 installer 自愈
+
+- **03 上下文与记忆工程 §二 补「记忆范围分层」**：源码级归纳 `dream.md` 的五层写入地图（SOUL/USER/MEMORY/wiki/skills 按作用域）、两条边界原则（常驻极少、成熟标签同范围流动）、四案例实证（Finclaw 领域事实提层 / ScholarPilot wiki 索引分层 / Nanopilot 客户端底线 / QuantNodes `topic-quant-dream.md` 在 wiki 层自建主题页）。
+- **download_installer.py 自愈修复**：`_clean_stale()` 原来只按 `suffix=='.part'` 清理，漏掉下载中断遗留的 `.part0/.partN` 编号分段；改为复用 `_clean_segments()` 的前缀族 glob 清理。实测造 part0/part3 后 `--auto` 能自愈清掉、主 exe 不受影响。
+
 ## 恢复官方聊天平台原样
 
 - **撤销聊天平台定制**：按用户决定，不再对官方聊天平台界面与功能做修改。`build.yml` 与 `Nanobot.spec` 回退到定制前基线，移除"删 5 平台（Linear/Mattermost/NapCat/Signal/WhatsApp）+ 预置 6 平台依赖 + spec 排除/hiddenimports/collect_all + Verify 断言"的全部改动，恢复官方原样（所有平台由用户自行按需启用）。此前平台定制与体积/依赖分析保留为历史记录。

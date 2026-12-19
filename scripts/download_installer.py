@@ -342,9 +342,12 @@ def download(tag: str | None, dest_dir: Path, force: bool) -> int:
 
 def _clean_stale(dest_dir: Path, keep: Path) -> None:
     """删掉 installer/ 里非当前资产的旧 .exe（版本升级后资产名会变，
-    如 0.5.4 → 0.5.5；只保留 keep 指定的当前件，.part 一并清掉）。"""
+    如 0.5.4 → 0.5.5；只保留 keep 指定的当前件）。"""
+    # 先清当前资产的同名分段族（.part/.partN/.part.tmp）——下载中断会遗留编号分段，
+    # 不能靠 suffix=='.part' 判断（.part0/.part2 的 suffix 是 '.part0'/'.part2'）。
+    _clean_segments(keep)
     for f in dest_dir.iterdir():
-        if f.name == keep.name or f.suffix == ".part":
+        if f.name == keep.name or not f.is_file():
             continue
         if f.suffix == ".exe":
             f.unlink(missing_ok=True)
