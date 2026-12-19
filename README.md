@@ -1,44 +1,42 @@
 # nanobot-develop-skill
 
-HKUDS [nanobot](https://github.com/HKUDS/nanobot) 的**开发技能仓库 + 安装包 GitHub Actions 构建线**——仓库即技能本体：拉下来就是完整技能（SKILL.md 为主入口），CI 部分内置在 `.github/workflows/`。
+HKUDS [nanobot](https://github.com/HKUDS/nanobot) 的**使用与开发技能**——仓库即技能本体，拉下来就是完整技能（`SKILL.md` 是主入口，Agent 按它分派任务），上游文档与源码镜像、打包构建线、源码级解读集都随技能提供。
 
-**安装后的 nanobot 在启动时不带终端命令行界面，但仍记录启动/调试/报错/使用日志**：入口 shim `console=False`(窗口化)，所有输出落 `launch.log`(EXE 同级 + `%LOCALAPPDATA%
-anobot\` 兜底、256KB 轮转)，`AttachConsole` 供终端用法，崩溃弹 MessageBox。
+它解决四件事：把 agent 装起来并与上游对齐 → 按依赖顺序读懂 nanobot 的机制与源码 → 用测试驱动把需求落到扩展点 → 交付并排障。下面按这条主线说明技能**具体做什么、用什么资源**，以及怎样快速定位到该读的文件。
 
-## 目录
+## 一、安装、知识对齐与安装包获取
 
-| 路径 | 说明 |
-|---|---|
-| `SKILL.md` | 技能主入口（安装定位、源码导航、各层需求落点） |
-| `SYNCLOG.md` | 上游同步日志 |
-| `manifest.json` | 上游跟踪台账（三路源 HKUDS/nanobot 全跟 `main`） |
-| `scripts/sync_upstream.py` | 上游更新同步：按台账拉 `docs/`、`development-guide/`、`test-suite/tests/`，原子替换 + 漂移锚点 |
-| `scripts/track_upstream.py` | 漂移跟踪：commit 漂移 / 结构锚点 / 逐 blob 指纹 |
-| `scripts/download_installer.py` | nightly 安装包下载（分段并行 + token 兜底 + 断点续传，幂等 `--auto`） |
-| `scripts/fetch_dist.py` | CI 用：从 PyPI wheel 解 `nanobot/web/dist/`，免 Bun 构建 |
-| `packaging/` | 打包三件套：`Nanobot.spec`（onedir/窗口化）、`nanobot.iss`（Inno）、`entry_nanobot.py`（入口 shim） |
-| `packaging/webview2/` | 随包 Evergreen WebView2 bootstrapper（CI 只校验、不联网拉） |
-| `.github/workflows/build.yml` | 每日 18:00 UTC + `workflow_dispatch` + push-on-change 构建 |
-| `examples/` | 示例与实测记录 |
-| `test-suite/conftest.py` | 上游 conftest 一次性快照（`file_blob_sha` 锚点监视漂移） |
-| `installer/` | **不入库**：下载的 nightly 安装包（用 `scripts/download_installer.py` 取） |
-| `docs/`、`development-guide/`、`test-suite/tests/` | **不入库**：上游同步拉取的内容，见下 |
+技能执行前先把知识基线对齐到官方最新状态：漂移跟踪脚本检查 commit、结构锚点与逐 blob 指纹（`scripts/track_upstream.py`），同步脚本按台账把官方派生文档整目录替换到本地（`scripts/sync_upstream.py`），台账（`manifest.json`）是唯一事实来源，同步日志记录每次结果（`SYNCLOG.md`）。这些同步目录**刻意不入库**——用户安装技能后由 Agent 执行同步脚本自动补全，避免高熵上游内容制造无意义 diff。
 
-## 下载后第一步：跑上游同步
+需要把 nanobot 装到某台机器或升级到最新 nightly 时，安装包下载脚本（`scripts/download_installer.py`）直接取包，支持列资产、指定 tag、强制重下与幂等 `--auto`；安装包放在 `installer/`（不入库），双击 `.exe` 走 Inno 安装向导。安装位置不写死，SKILL.md 第 0 步给出按注册表登记 → 默认路径 → 磁盘枚举 → 进程反查的探测顺序；运行时数据固定在 `%USERPROFILE%\.nanobot`，与安装位置无关。
 
-本仓库**不包含**上游快照目录（`docs/`、`development-guide/`、`test-suite/tests/`）——这是刻意的：它们由 `HKUDS/nanobot` 上游产生、熵高、体积大，进仓库只会制造无意义 diff。Agent 使用本技能时先运行同步机制补齐：
+Windows 安装包由仓库内置 CI 构建：`packaging/`（PyInstaller spec + Inno 脚本 + 入口 shim）配合 `.github/workflows/build.yml`，在上游 `main` 上解 web dist → 打包 → 冒烟 → 发布 nightly 预 release；`scripts/fetch_dist.py` 从 PyPI wheel 提取 `web/dist/` 免 Bun 构建。安装版默认窗口化、无终端界面，输出落 `launch.log`，SKILL.md 记录了定位与日志约定。
 
-```bash
-python scripts/sync_upstream.py        # 按 manifest.json 台账拉上游三路源，原子替换
-python scripts/track_upstream.py       # 漂移体检：commit/结构锚点/blob 指纹
-```
+## 二、六层递进：需求分析与源码研读
 
-同步只替换上述三个子树，**绝不触碰** `scripts/`、`SKILL.md` 与本仓任何其它文件。上游删子目录时脚本会跳过并提示（属集合变更信号，须人工确认源清单）。
+知识基线就绪后，按依赖顺序推进开发者面六层，前一层是后一层的依赖前提，不可跳跃；每层都是"先读文档明确需求，再按源码落点研读实现"：
 
-## Actions 构建
+1. **运行与配置基线**：先把使用门槛过完、拿到第一条回复，再理解配置即扩展面——文档入口 `docs/README.md` 按「用户处境 → 该读哪份 → 完成标志」分流，任务指南索引在 `docs/guides/README.md`。配置字段全参考 `docs/configuration.md`，模型接入判断 `docs/providers.md`、可粘贴配方 `docs/provider-cookbook.md`，自定义 OpenAI 兼容供应商与回退预设、Web 搜索、Ollama 提示缓存、Langfuse、图像生成、记忆、自动化、斜杠命令各有专文。源码落点 `config/schema.py`、`config/loader.py`。
+2. **渠道与协议客户端**：聊天渠道总参考 `docs/chat-apps.md`，各平台分步指南（Telegram/Discord/Slack/飞书/WhatsApp/微信/QQ/Email/Mattermost/Linear）与单平台入门 `docs/guides/chat-app-ai-agent.md`；外部客户端经 WebSocket 对接的帧协议、鉴权、多会话与附件在 `docs/websocket.md`。源码落点是自包含渠道包 `channels/<name>/` 与 `channels/websocket/`。
+3. **实例、界面与运行形态**：浏览器工作台 `docs/webui.md`、上手 `docs/guides/ai-agent-webui.md`；自托管、长期运行、远端实例、网关常驻、多实例隔离、安全清单、agent 社区各有指南。源码落点是 WebUI 后端 `webui/ws_http.py` 与前端源码树 `webui/`。只需加外围菜单、不碰前端源码时，走"外壳式 UI 二开"（把 `web/dist/` 当黑盒在 `#root` 外注入），具体见解读集。
+4. **声明式扩展**（不改 Python 主程序）：MCP 三份文档分管预置、接入与工具暴露；Skill 五级发现、Agent Plugin v1、CLI Apps、提示模板覆盖、自动化都在此层。源码落点 `agent/skills.py`、`agent/plugins.py`、`apps/cli/service.py` 等。
+5. **代码级二开**：先按 `docs/architecture.md` 的 Extension Points 表判定归属（Provider、Channel、Tool、Agent Plugin、MCP、Skill、CLI App），再对着源码研读；提供方扩展主线 `docs/development.md`、渠道包规范 `docs/channel-package-guide.md`、产品构件心智模型 `docs/concepts.md`。深水区（`agent/loop.py`、`agent/runner.py`、hook、MessageBus、runtime context）须最小化改动。**对着源码系统学习开发时进入[解读集](./examples/解读/README.md)**——这是本技能的自研核心资产，按专题分组、以一条主线咬合：系统设计（道：控制面、Loop、约束、上下文、可靠性、目标、编码工艺）、核心流程（八环节 + 子代理自动化 + 入口网关 + 命令路由 + 持续目标）、代码领域（Main Files 各 Area + 安全 + 配置 + 提示词 + 上下文来源 + 用量 + 安装更新）、扩展类型（七种扩展点 + 转写 + 测试）、实例解读（源码 fork、外部客户端、vendor 内嵌、库级消费各条二开路线的源码级剖析）、接入集成（Python SDK、WebSocket、WebUI、Web API、改界面、ACP）。总索引支持"按问题定位"与"按符号定位"两种入口，每个案例在各篇实质体现。
+6. **观测与宿主集成**：`docs/python-sdk.md` 是编程入口（run/stream、session_key 隔离、AgentHook、context provider、持久化回调、会话/记忆/运行时助手），取舍与最小示例在 `docs/guides/python-ai-agent-sdk.md`；命令行全选项 `docs/cli-reference.md`（含 ACP 接入），版本更新 `docs/updating.md`、发布协议 `docs/update-protocol.md`、发布清单 `docs/releasing.md`、CI 边界 `docs/ci.md`、历史 `docs/release-archive.md`。
 
-workflow 在上游 `main` 上构建 Windows 安装包：clone → 解 web dist → pip install → PyInstaller → Inno → 冒烟 → 发布 nightly 预release（仅 schedule/manual，tag `nightly-<run_number>`）。详见 `README` 上述 `build.yml` 一节的历史说明与 `packaging/` 内注释。
+定位目标源码用 `development-guide/navigation.md` 的「目标行为 → 源码 owner → 现有测试覆盖」任务索引，只沿命中行展开，不按目录邻近推断归属。`docs/`、`.agent/`→`development-guide/`、`tests/`→`test-suite/tests/` 是上游同步派生内容，与官方逐字一致，不在本地改动。
+
+## 三、测试驱动实施
+
+铁律：无失败测试不写实现代码，缺陷修复先以测试复现。回归测试套件在 `test-suite/tests/`（索引 `test-suite/README.md` 按依赖层次介绍全部测试文件与保障契约），须在与快照版本配对的源码树中按上游布局运行；`conftest.py` 是单文件快照，由台账锚点监视漂移。
+
+按四步推进：红灯（写覆盖目标行为的最小测试，确认失败且原因符合预期）→ 绿灯（写最小实现使测试通过，按任务取用开发纪律）→ 重构（测试保持通过前提下整理）→ 全量验证（跑目标仓库全量套件，安装版体检只跑逻辑层子集）。实施期开发纪律就近取用 `development-guide/`：`design.md` 划核心与边缘准入、`gotchas.md` 记已知易错点、`security.md` 列必须保留的守卫、`simplify.md` 判断打补丁还是重构、`workflow.md` 定验证证据复用判据。
+
+## 四、交付与排障
+
+交付时实现与验证证据一并给出：契约变更（WebUI HTTP、WebSocket 事件与 mutation、bootstrap、能力集、宿主切换、持久化浏览器状态）按 `development-guide/review-guide.md` 备齐证明并核实支持面；界面文案按 `development-guide/copywriting.md` 核对授权范围（只替换既有字符串值，新增 locale key 或改组件/样式须另行授权）。
+
+排障从 `docs/troubleshooting.md` 的 Fast Diagnosis Order 进入，按安装、配置、提供方与模型、网关、WebUI、渠道、工具与记忆分层定位，以最小用例复现；`nanobot status` 解读与证据收集见同文。
 
 ## License
 
-MIT（与上游 nanobot 一致）。本仓库新增的 workflow / 打包文件归本仓库。
+MIT（与上游 nanobot 一致）。本仓库新增的 workflow、打包文件、脚本与自研解读集归本仓库。
