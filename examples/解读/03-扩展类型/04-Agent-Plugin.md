@@ -42,8 +42,4 @@ CLI App 的安装器会写一个"只含 skills 的 Agent Plugin"（见[拓展 7]
 
 `test-suite/tests/apps/`、`test-suite/tests/cli_apps/`。
 
-## 七、各实例覆盖
-
-都未用：Finclaw 直接改源码、Nanopilot 独立扩展。Agent Plugin 是较新的声明式分发机制，各实例相对它"旧"。
-
 **拓展链**：[拓展 3 Tool](03-Tool.md) → [拓展 4 Agent Plugin] → [拓展 5 MCP](05-MCP.md)。

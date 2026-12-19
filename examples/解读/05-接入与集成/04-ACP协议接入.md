@@ -391,8 +391,6 @@ python -m pytest test-suite/tests/acp -q
 - 想放开某个会话选项 → 同时改 `_session_setup()`、`v1.py` / `v2.py` 的参数签名和 `_Handshake` 的拒绝分支，三处必须一起动；
 - 想加第三个协议版本 → `run_protocol()` 的 `supported` 列表 + `_Handshake.initialize()` 分支 + 一个新的适配器文件，**不要动 `agent.py`**。
 
-**各实例怎么体现**：
-
 - Finclaw 走的是"改内核缝"路线——它直接在 loop 里注入领域工具（见[实例 2 扩展与协议对接](../04-实例解读/02-扩展集成与协议对接.md)）；ACP 提供的是"不改内核、换接入面"的另一条路，两者正好构成对照。
 - Nanopilot 自己实现了一套 WebSocket 帧协议（同上实例篇）；ACP 则说明**当协议由外部定义时，该把适配层放在哪里**——`v1.py` / `v2.py` 就是答案：线格式只活在适配器里，会话逻辑一行不改。
 

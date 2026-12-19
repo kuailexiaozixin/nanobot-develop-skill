@@ -30,6 +30,8 @@ def discover_plugins(enabled_names=None) -> dict[str, ChannelPlugin]:
 - descriptor 无依赖、runtime 按需加载，单个失败不影响其他；
 - `channel_default_enabled(name)` 读 descriptor 的 default_enabled。
 
+**不写新 Channel 也能对接**：Nanopilot 就是"反向利用"现成 channel——不写 `ChannelPlugin`、不动 `channels/`，只让 nanobot 启用现成的 WebSocket channel，自己在浏览器端实现协议对端（`NanobotWsClient.connect()` 连 `ws://...`，`_handleFrame()` 消费帧、`send(text)` 回发）。从 nanobot 视角它就是"通过 WebSocket 说话的 channel 用户"（[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）。Finclaw 则完全没碰 channel，改动集中在工具/技能层。要接真正的新平台（如新的 IM），才需要按本节写自包含 Channel 包。
+
 ## 三、包结构与单一事实源（[channel-package-guide.md § Ownership and Sources of Truth](../../../docs/channel-package-guide.md#ownership-and-sources-of-truth)）
 
 ```text
@@ -52,14 +54,5 @@ nanobot/channels/<channel>/
 ## 五、测试落点
 
 `test-suite/tests/channels/`：`test_channel_setup.py`（descriptor 契约、enabled 默认）、`test_channel_plugins.py`、`test_channel_contracts.py`、`test_websocket_application_boundary.py`。
-
-## 六、各实例覆盖
-
-各实例在这一拓展点的做法：
-
-- **Nanopilot 是"反向利用"**：不写 `ChannelPlugin`、不动 `channels/` 包。它让 nanobot 配置里启用现成的 WebSocket channel，自己在浏览器端实现这个 channel 的对端——`NanobotWsClient.connect()` 用 `ws://{host}:{port}{path}?client_id=browser-extension&token=...` 连上，`_handleFrame()` 消费服务端帧、`send(text)` 回发消息。从 nanobot 视角，它就是一个"通过 WebSocket 说话的 channel 用户"，无需新增适配器（[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）。
-- **Finclaw**：完全没碰 channel——它的改动集中在工具/技能层（[拓展 3](03-Tool.md)、[拓展 6](06-Skill.md)），聊天通道沿用上游全部适配器。
-
-要接真正的新平台（如新的 IM），才需要按本节写自包含 Channel 包。
 
 **拓展链**：[拓展 1 Provider](01-Provider.md) → [拓展 2 Channel] → [拓展 3 Tool](03-Tool.md)。

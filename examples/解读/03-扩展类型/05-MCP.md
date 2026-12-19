@@ -49,8 +49,4 @@ class MCPServerConfig(Base):
 
 `test-suite/tests/acp/test_session_mcp.py`、MCP 相关配置测试；配置预设见 [mcp-presets.md § Hosted Services](../../../docs/mcp-presets.md#hosted-services)、接入见 [configure-mcp-tools.md](../../../docs/guides/configure-mcp-tools.md)。
 
-## 六、各实例均未用 MCP（及原因）
-
-都未涉及。
-
 **拓展链**：[拓展 4 Agent Plugin](04-Agent-Plugin.md) → [拓展 5 MCP] → [拓展 6 Skill](06-Skill.md)。

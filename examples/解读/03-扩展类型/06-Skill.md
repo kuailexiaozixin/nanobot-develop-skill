@@ -26,28 +26,16 @@
 
 `_parse_nanobot_metadata()`+ `skill_metadata.py`：解析 SKILL.md frontmatter 的 metadata。Finclaw 的 `_parse_skill_metadata()` 兼容 finclaw/nanobot/openclaw 三品牌，就是在这一层做（见[实例·数据与状态](../04-实例解读/04-数据与状态.md)）——fork 沿用上游/第三方技能包必须做的兼容。
 
+
+
+**Finclaw Practical 例子**：[`agent/skills.py`](../../Finclaw/finclaw/agent/skills.py) 的 `_parse_skill_metadata()` 按 `finclaw → nanobot → openclaw` 顺序取 metadata，fork 后加载上游/第三方技能包三种品牌键都认（[实例·数据与状态](../04-实例解读/04-数据与状态.md)）。它内置的 `ai-exposure` 技能自带 `SKILL.md` + `references/` + `data/` + `scripts/`，把一整套领域方法论打包成可按需加载的知识包。
+
 ## 五、数量口径说明
 
 常见的口径出入来自把 Skill 的多条投放途径（`.agents/skills/`、`workspace/skills/`、Agent Plugin 打包、内置 `nanobot/skills/`）与扩展类型并列——它们在原文里同属 Skill 一种扩展点的多条路径（见[拓展组 README](../README.md)范围说明）。
 
-## 六、测试落点
+## 五、测试落点
 
 `test-suite/tests/agent/test_context_source_hook.py`、`test-suite/tests/agent/test_skill*` 相关；`skill-creator` 内置技能可脚手架/校验/打包 `.skill`。
-
-## 七、各实例里谁用了 Skill
-
-**Finclaw 两处具体适配**：
-
-1. **技能加载器兼容三品牌 metadata**：[agent/skills.py](../../Finclaw/finclaw/agent/skills.py) 的 `_parse_skill_metadata()`（`skills.py`）这样解析 frontmatter：
-
-  ```python
-  def _parse_skill_metadata(self, raw: str) -> dict:
-    data = ... # 解析 metadata 字符串
-    return data.get("finclaw", data.get("nanobot", data.get("openclaw", {})))
-  ```
-
-  按 `finclaw → nanobot → openclaw` 顺序取 metadata——fork 后加载上游/第三方技能包时，三种品牌的元数据键都能认。这是"换名后保持生态兼容"的实用适配。
-
-2. **内置领域技能即知识包**：[ai-exposure](../../Finclaw/finclaw/skills/ai-exposure/) 自带 `SKILL.md` + `references/`（8 维度评分手册）+ `data/`（O\*NET 数据集 xlsx）+ `scripts/`（`calculate_scores.py`/`onet_lookup.py`）——把一整套领域方法论、数据表、计算脚本打包成一个 skill，agent 按需加载。这是"技能作为领域知识载体"的范本（见[实例·数据与状态](../04-实例解读/04-数据与状态.md)）。
 
 **拓展链**：[拓展 5 MCP](05-MCP.md) → [拓展 6 Skill] → [拓展 7 CLI App](07-CLI-App.md)。

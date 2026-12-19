@@ -59,8 +59,6 @@ SDK 把内部能力封装成三个客户端（对应 [python-sdk.md § Session, 
 
 SDK 往外暴露 hook 注册（`hooks=` 参数），可挂审计、流式 token、最终内容后处理（`finalize_content`，见[流程 3 第六节](../01-核心流程/03-AgentLoop.md)）。宿主还能注册 per-turn runtime context provider 与轮次持久化回调——前者带宿主路由数据、不持久化、须按防注入范例处理；后者按序执行、异常抑制。这些是"SDK 作为库被宿主导入"时的集成契约。
 
-## 七、各实例怎么体现
-
 - **Finclaw**：它 fork 的是 loop/server 层，没用 SDK facade——但 SDK 复用的 `AgentLoop.from_config` 正是 Finclaw 改造的那条装配线；理解 SDK 有助于理解"fork 改 loop 会影响所有入口"。
 - **Nanopilot**：走 WebSocket 路线、完全不经 SDK；但它客户端的 `SessionManager`/事件回调，在概念上对应 SDK 的 `SessionClient`/`StreamEvent`——一个是进程内类型化版本，一个是浏览器端 TS 复刻。
 - **QuantNodes（库级消费的活样本）**：[`agent/nanobot_bridge.py`](../../QuantNodes/agent/nanobot_bridge.py) 的 `Agent` 就是 SDK facade 的薄包装——`Nanobot.from_config(config_path, workspace=...)` 建实例、`_bot.run()` 单轮、`_bot._loop.run_stream(spec)` 流式，并把上游事件转成自己的 v2.x 协议（`token`/`tool_call`/`done`）。它证明 SDK 路线最自然的用法是"保留旧签名 + 内部委派给 facade"：外层 `Agent(workspace, config)` 签名不变，内核已换成上游 Nanobot（[实例 1 路线 D](../04-实例解读/01-架构与工程骨架.md)）。

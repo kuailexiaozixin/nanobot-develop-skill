@@ -52,8 +52,6 @@ WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../doc
 - **Web UI 背后的 HTTP 业务 API**（aiohttp + `GatewayHTTPHandler` 手工分派、逐端点的方法/路径/鉴权/响应）→ [05 Web API 源码解读](05-Web-API源码解读.md)。官方文档只讲了 WebSocket 协议与 token，没有系统讲 `/api/*` 业务端点，该篇是源码级增量。
 - **如何在不碰 nanobot 本体的前提下改界面**（外壳式二开、非侵入三层、fasthtml/pywebview 两形态）→ [06 改界面·外壳式二开](06-改界面-外壳式二开.md)。
 
-## 八、各实例怎么体现
-
 - **Finclaw（源码 fork）**：它 fork 的旧版不含当前 WebUI 的 typed envelope/二进制附件/能力协商——若二开需要图形界面，得整体跟进 WebUI 前端（`web/dist/`）与 `webui/` 后端协议代码，代价高于纯后端工具注入。
 - **Nanopilot（外部客户端）**：它是"WebUI 的极简替代品"——只实现了侧栏 + 快捷问答 + 旧四事件。要对齐 WebUI 的完整体验，缺口正是[02 篇](02-WebSocket服务端协议.md)列的那些事件与 typed envelope。WebUI 在这里是**Nanopilot 进阶的参照蓝图**。
 - **ScholarPilot（vendor 深改）**：它不替代 WebUI，而是**把 WebUI 改造成科研工作台**——在 vendor 的 `webui/` 里自建 `figure_api.py`/`figure_host.py`/`library_wiki.py`/`demo_quota.py` 等接口，多阶段 Docker 构建把 React `dist/` 拷进 `nanobot/web/dist/`（见[实例 5](../04-实例解读/05-交付与升级.md)）。它是"WebUI 作为宿主、在此之上长出新界面"的完整范例。

@@ -30,6 +30,10 @@ catalog 与安装的管理中心：
 
 `discovery.py``catalog_command_available()` 只做"catalog 展示用的短期可用性探测，绝不用于运行命令"——源码注释明确这个边界。
 
+
+
+**ScholarPilot 的继承覆写范本**：[`apps/cli/research.py`](../../ScholarPilot/vendor/nanobot/nanobot/apps/cli/research.py) 的 `ResearchCliAppManager(RegistryManager)` 覆写 `catalog()` 换内置科研目录、`_trust_registry()` 返回自建信任源、`run()` 给 draw.io 导出加 `is_path_within` 路径门禁与 mtime 校验——改步骤不改骨架、`super().run()` 保留通用执行（[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）。
+
 ## 四、工具：`CliAppsTool`（tools/cli_apps.py）
 
 - 继承 `Tool`，`config_cls()` 返回 `CliAppsToolConfig`、`enabled(ctx)`按配置开关、`create(ctx)`工厂；
@@ -37,7 +41,7 @@ catalog 与安装的管理中心：
 - `runtime_context_provider()`+ `_provide_runtime_context()`：把已安装列表注入运行时上下文（description 里列"Installed Settings CLI Apps"）；
 - 强调"运行用户在 Settings 显式安装或 `@app` 附加的 CLI App"——显式授权边界。
 
-## 五、收尾：Testing and Verification（[architecture.md § Testing and Verification](../../../docs/architecture.md#testing-and-verification) 末章）
+## 四、收尾：Testing and Verification（[architecture.md § Testing and Verification](../../../docs/architecture.md#testing-and-verification) 末章）
 
 任何扩展改动后按改动面选最小验证：
 
@@ -51,8 +55,4 @@ catalog 与安装的管理中心：
 
 常用：`pytest ... -v`、`ruff check nanobot/`、`cd webui && bun run test`、`bun run build`。用户向流程优先走真实入口（CLI/HTTP/WebSocket/chat channel/打包 import）至少验证一条。本地实测见 `test-suite/tests/cli_apps/`、`test-suite/tests/cli/`。
 
-## 六、各实例覆盖
-
-ScholarPilot 是唯一用到这个拓展点的实例，而且是**继承覆写式**的教科书案例：[apps/cli/research.py](../../ScholarPilot/vendor/nanobot/nanobot/apps/cli/research.py) 的 `ResearchCliAppManager(RegistryManager)` 继承 nanobot 的 `CliAppManager`，覆写 `catalog()` 把在线目录换成内置 `research_catalog.json`，`_manifest_source()`/`_trust_registry()` 返回自建 `"research-workbench"` 信任源，`run()` 对 draw.io 导出加 `is_path_within` 路径门禁与 mtime 校验——**改步骤不改骨架**，`super().run()` 保留通用执行（见[实例 2](../04-实例解读/02-扩展集成与协议对接.md)、[实例 3](../04-实例解读/03-安全与认证.md)）。Finclaw/Nanopilot 都未用（前者早于该机制、后者是纯协议客户端）。
-
-**拓展链**：[拓展 6 Skill](06-Skill.md) → [拓展 7 CLI App] → 下一步看各实例怎么选用这些缝 → [实例解读组](../04-实例解读/README.md)。
+**拓展链**：[拓展 6 Skill](06-Skill.md) → [拓展 7 CLI App] → 选用对照见[实例解读组](../04-实例解读/README.md)。
