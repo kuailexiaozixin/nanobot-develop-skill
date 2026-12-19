@@ -201,7 +201,7 @@ Runner 因工具迭代上限停下后，`record_iteration_limit(metadata, "max_i
 
 `_run_context_snapshot()` 用 `asyncio.to_thread(deepcopy, messages)` 给 hook 一份隔离快照——hook 看到的是当轮消息，不污染主 transcript。测试落点 `test_hook_composite.py`、`test_runner_hooks.py`。
 
-## 六点五、用六要素审视 AgentLoop
+## 七、用六要素审视 AgentLoop
 
 把一轮执行拆开看，AgentLoop + Runner 恰好覆盖了一个自主循环的六个要素——这是核对"Loop 该有哪些部件"的实用清单，也解释了各机制为什么要存在：
 
@@ -216,7 +216,7 @@ Runner 因工具迭代上限停下后，`record_iteration_limit(metadata, "max_i
 
 **关键推论**：六要素里"进度"必须外置——`Session`/checkpoint 把状态写在工作区和 sqlite，而不是指望模型记住，这正是[流程 8](08-State.md)与[领域 14](../02-代码领域/14-会话恢复与长时运行.md)讲的"状态外置"；没有外置进度，续跑、取消恢复、跨会话目标都无从谈起。
 
-## 七、Finclaw 如何在它那一版 Loop 上做修改
+## 八、Finclaw 如何在它那一版 Loop 上做修改
 
 Finclaw 的 `finclaw/agent/loop.py`对应的是 fork 时点的旧版 `nanobot/agent/loop.py`。把 Finclaw 源码反向归一（`finclaw→nanobot`）后逐行 diff，改动只落在**五处**，Loop 的引擎本体一行没动。这是"源码 fork 做领域适配"最干净的示范：找到现成的缝，把领域能力插进去，其余原样保留。逐处如下。
 

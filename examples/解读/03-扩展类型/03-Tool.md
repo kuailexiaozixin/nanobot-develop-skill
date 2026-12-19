@@ -49,7 +49,7 @@ class MyTool(Tool):
 
 各实例在这一拓展点的做法截然不同：
 
-- **Finclaw 主战场**：在旧版 `_register_default_tools()` 里按两档注册领域工具——14 个核心无条件注册（`stock`/`financials`/`indicators`/`news`/`screener`/`watchlist`/`documents`），12 个重依赖用 `try/except ImportError` 降级；工具实现 `Tool` 基类四件套（`name`/`description`/`parameters`/`execute`），`WatchlistTool` 把领域状态落 `WATCHLIST.md`（见[流程 3 第七节](../01-核心流程/03-AgentLoop.md)、[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）。
+- **Finclaw 主战场**：在旧版 `_register_default_tools()` 里按两档注册领域工具——14 个核心无条件注册（`stock`/`financials`/`indicators`/`news`/`screener`/`watchlist`/`documents`），12 个重依赖用 `try/except ImportError` 降级；工具实现 `Tool` 基类四件套（`name`/`description`/`parameters`/`execute`），`WatchlistTool` 把领域状态落 `WATCHLIST.md`（见[流程 3 第八节](../01-核心流程/03-AgentLoop.md)、[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）。
 - **Nanopilot 未用**：它不往服务端注册工具——作为外部客户端，能力边界由协议允许的事件决定，加工具得改服务端，那超出它的范围。
 - **ScholarPilot 声明式注册**：[research_ext/tools/](../../ScholarPilot/research_ext/research_ext/tools/) 的 16 个科研工具（paper_search/literature_search/record_experiment_result/research_figure 等）全部实现 `Tool` 契约，用 `@tool_parameters(_PARAMETERS)` 声明 JSON Schema、`create(ctx: ToolContext)` 声明式构造、`read_only` 标记副作用；与 Finclaw 在 loop 里手工 `register` 相比，这是走工具发现机制的另一种注册法（见[实例 2](../04-实例解读/02-扩展集成与协议对接.md)）。
 - **QuantNodes 库级注入**：[agent/tools/](../../QuantNodes/agent/tools/) 的 17 个量化工具继承 nanobot `Tool`，由 `register_all_quant_tools(registry, ...)` 在宿主进程注册进上游 `ToolRegistry`，并支持 `entry_points(group="quantnodes.tools")` 插件发现——既不 fork 也不 vendor，是工具注入的第三种落点（见[实例 2 路线 D](../04-实例解读/02-扩展集成与协议对接.md)）。

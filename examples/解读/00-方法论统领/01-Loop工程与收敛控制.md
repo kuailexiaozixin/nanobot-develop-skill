@@ -65,7 +65,7 @@ nanobot 本身是"架子已搭全"的成熟实现，它给二开者的是**按�
 
 ## 六、各实例怎么体现
 
-- **Finclaw**：完全继承 nanobot 的 Loop 状态机与收敛控制（`run`/`_process_message`/`_run_agent_loop` 一行没动），只在 `_register_default_tools()` 注入领域工具（[流程 3 第七节](../01-核心流程/03-AgentLoop.md)）——体现"最小循环不动、只扩能力目录"的纪律。
+- **Finclaw**：完全继承 nanobot 的 Loop 状态机与收敛控制（`run`/`_process_message`/`_run_agent_loop` 一行没动），只在 `_register_default_tools()` 注入领域工具（[流程 3 第八节](../01-核心流程/03-AgentLoop.md)）——体现"最小循环不动、只扩能力目录"的纪律。
 - **Nanopilot**：在循环之外，用 `stream_end` 事件对齐这一环的流输出边界，`ServerFrame` 的 `delta`/`stream_end` 复刻观察回环（[流程 7](../01-核心流程/07-MessageBus出站.md)）——体现"不碰内核循环、只做协议对端"。
 - **ScholarPilot**：同样不动 Loop 引擎（`vendor/nanobot/nanobot/agent/loop.py` 逐字保留），但通过 `AgentHook` 扩展点挂 `ConsentHook` 做写操作同意门禁、通过 CLI App 扩展点加科研命令——体现"循环机制完全复用，只在 hook/扩展点叠加领域治理"（[实例 2 路线 C](../04-实例解读/02-扩展集成与协议对接.md)）。
 

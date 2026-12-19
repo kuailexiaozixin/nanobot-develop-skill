@@ -58,5 +58,6 @@ Nanopilot 的 [`ServerFrame`](../../Nanopilot/src/lib/types.ts) 只认 4 个事�
 
 - **Finclaw（源码 fork）**：作为服务端，它继承的 websocket channel 也是旧版——若升级到新主干，协议帧变化要同步到它的 channel 实现；
 - **Nanopilot（外部客户端）**：要把对接从旧四事件升到完整协议，改动集中在 `_handleFrame` 增补事件分支、`send` 支持 typed envelope、加附件上传——**不动 nanobot 服务端一行**，只需客户端跟进协议。这印证了"外部客户端升级代价小、但要跟协议帧版本"的判断。
+- **QuantNodes（库级消费）**：它不自己实现 WS 服务端，而是由 [`config_mapper.py`](../../QuantNodes/agent/config_mapper.py) 的 `_build_websocket_config()` 把 `.env` 翻译成上游 `WebSocketConfig`——`websocketRequiresToken`（默认 True）、host/port（默认 8765）、路径，从而**配置化开启** nanobot 自带的 WebSocket channel + WebUI SPA host。也就是说库级消费路线拿 WS 能力是"配出来"的（配置上游、复用现成 channel），不是"写出来"的（fork 改 channel）也不是"接出来"的（外部客户端连协议）。
 
 **接入链**：[01 Python SDK](01-Python-SDK.md) → [02 WebSocket] → [03 WebUI](03-WebUI浏览器工作台.md)：WebSocket 是协议契约，WebUI 是这套协议最完整的官方客户端参考实现。

@@ -2,6 +2,11 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 其他组补齐 QuantNodes
+
+- **本体篇实质体现第四案例**：在 SDK 篇（库级消费门面 `Nanobot.from_config`）、Tools 篇（工具注入 Registry + `_filter_tools`/`SDKCaptureHook`）、可靠性篇（延迟导入降级 `NanobotNotInstalled`）、入口部署篇（单进程共存）、子代理自动化篇（`register_system_job` 叠加领域 cron）、安装更新篇（`[agent]` optional extra）、WS 协议篇（配置化开启 channel）、Web API 篇、约束治理篇（领域权限规则引擎）、上下文记忆篇（`QuantDreamHook` 领域记忆）各补一条源码级做法。
+- **节号规范化**：Tools 篇新增节与 AgentLoop 篇"六点五"改为规范序号，同步修正全解读集对"流程 3 第七节→第八节"的引用。
+
 ## 引入 QuantNodes 案例
 
 - **新增路线 D（库级消费）**：QuantNodes 作为第四个 example 纳入（manifest `example-quantnodes`，`subpath=QuantNodes/agent` 裁剪只同步解读核心，gitignore 排除不入库）。解读集确立"二开四路线"框架（A fork / B 协议 / C vendor 内嵌 / D 库级消费），组四 6 篇 + 总索引 + 系统设计总览/Tool/配置等本体篇均实质体现 QuantNodes（`Nanobot.from_config()` 门面、17 工具注入 Registry、配置映射、延迟导入降级、请求上下文取会话）。

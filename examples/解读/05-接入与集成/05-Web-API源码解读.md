@@ -97,6 +97,6 @@
 - **本地敏感操作**：务必叠加 `_allow_local_access`（`:639`），否则公网 WebUI 可能触达本机能力；
 - **端到端验证**：新增端点先过 `test_webui_http*.py` 体系（见[拓展 9 测试与验证](../03-扩展类型/09-测试与验证.md)）。
 
-**各实例**：Finclaw 那版 nanobot 根本没有 WebUI（无 `webui/`、`web/`，只有 WhatsApp 的 WebSocket bridge 与报告 HTML 模板），因此没有 WebUI API 可改——它聚焦工具层；Nanopilot 是客户端、只用协议事件不碰服务端 API；ScholarPilot 在 vendor 里自建了科研 API（`webui/figure_api.py` 等，见[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）——展示了"在 vendor 深改路线里加自有 HTTP API"怎么做。
+**各实例**：Finclaw 那版 nanobot 根本没有 WebUI（无 `webui/`、`web/`，只有 WhatsApp 的 WebSocket bridge 与报告 HTML 模板），因此没有 WebUI API 可改——它聚焦工具层；Nanopilot 是客户端、只用协议事件不碰服务端 API；ScholarPilot 在 vendor 里自建了科研 API（`webui/figure_api.py` 等，见[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）——展示了"在 vendor 深改路线里加自有 HTTP API"怎么做。 QuantNodes 则**完全复用上游 HTTP API 不自建**——它配出上游 WebSocket channel（连带 WebUI SPA host），自己只在 FastAPI 侧做业务接口；说明库级消费路线下这套 API 是"开箱即用"的，无需像 ScholarPilot 那样在 vendor 里加工。
 
 **Web API 链**：[02 WebSocket 协议](02-WebSocket服务端协议.md)（线协议+token）→ [03 WebUI 篇](03-WebUI浏览器工作台.md)（宿主客户端）→ 本篇（HTTP 业务 API）→ [改界面·外壳式二开](06-改界面-外壳式二开.md)（如何代理这些端点）。

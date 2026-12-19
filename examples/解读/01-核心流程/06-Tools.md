@@ -36,8 +36,13 @@ Runner 调用的核心函数，关键机制：
 `current_request_context()` / `bind_request_context()` / `request_context()`：工具在 execute 时用 `current_request_context()` 读本次请求状态（session key、workspace、sender 等），**不在共享 Tool 实例上存请求状态**——这是并发安全的关键。Loop 在 `_run_agent_loop` 里用 `bind_request_context` 绑定（[流程 3](03-AgentLoop.md)第四节）。
 
 ## 六、Finclaw 如何在这一环注入领域工具
+## 七、QuantNodes 如何把工具注入上游 Registry
 
-工具层是 Finclaw 相对旧版 nanobot 改动最集中的地方（Loop 里净增了领域工具注册，见[流程 3 第七节](03-AgentLoop.md#七finclaw-如何在它那一版-loop-上做修改)）。它不改 `Tool` 契约、不改执行引擎，只在旧版 `_register_default_tools()` 末尾接两段注册，用两档策略：
+[QuantNodes](../../QuantNodes/agent/tools/) 不 fork、不基于协议，而是**在宿主进程里向上游 `ToolRegistry` 注入工具**：`register_all_quant_tools(self._loop.tools, workspace, llm_client, model)` 把 17 个量化工具（backtest/factor/alpha_evaluate/operator_lookup…）注册进门面拿到的 `self._loop.tools`（[`nanobot_bridge.py`](../../QuantNodes/agent/nanobot_bridge.py)）。它与 Finclaw 的区别很关键：Finclaw 改的是**上游 loop 源码里的注册段**，QuantNodes 碰的是**上游实例的 Registry 对象**——一个改源码、一个调 API，后者升级时不用 rebase。另有 `_filter_tools()` 按工具名构造 `ToolRegistry` 子集、`SDKCaptureHook` 挂在 `loop._extra_hooks` 抓取事件，都是"用公开/半公开对象做事、不动内核"的注入范式（[实例 2 路线 D](../04-实例解读/02-扩展集成与协议对接.md)）。
+
+
+
+工具层是 Finclaw 相对旧版 nanobot 改动最集中的地方（Loop 里净增了领域工具注册，见[流程 3 第八节](03-AgentLoop.md#八finclaw-如何在它那一版-loop-上做修改)）。它不改 `Tool` 契约、不改执行引擎，只在旧版 `_register_default_tools()` 末尾接两段注册，用两档策略：
 
 **第一档 · 无条件注册（14 个，依赖轻量）**：`StockQuoteTool` / `StockHistoryTool`（行情）、`FundamentalsTool` / `BalanceSheetTool` / `CashflowTool` / `IncomeStatementTool` / `InsiderTransactionsTool`（财报五项）、`TechnicalIndicatorsTool`（技术指标）、`StockNewsTool` / `MarketNewsTool`（新闻）、`SectorPerformanceTool` / `RelatedTickersTool`（板块/关联）、`WatchlistTool(workspace=...)` / `DocumentsTool(workspace=...)`（领域状态）。
 
