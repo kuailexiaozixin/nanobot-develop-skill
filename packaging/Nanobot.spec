@@ -48,10 +48,35 @@ SRC = os.path.abspath(os.path.join(_HERE, "..", "upstream"))
 ICON = os.path.join(_HERE, "nanobot.ico")
 VERSION_FILE = os.path.join(_HERE, "version_info.txt")
 
+# 定制：本项目不预置的聊天平台前缀。build.yml 已删这些源码目录，
+# 这里再排除一次，防止 PyInstaller 从任何缓存/依赖把它们带回来。
+_DROPPED_CHANNELS = (
+    "nanobot.channels.linear",
+    "nanobot.channels.mattermost",
+    "nanobot.channels.napcat",
+    "nanobot.channels.signal",
+    "nanobot.channels.whatsapp_agent",
+    "nanobot.channels.whatsapp",
+)
+
 _hidden = [
     m
     for m in collect_submodules("nanobot")
-    if ".tests" not in m and not m.endswith(".tests")
+    if ".tests" not in m
+    and not m.endswith(".tests")
+    and not any(m.startswith(p) for p in _DROPPED_CHANNELS)
+]
+
+# 定制：预置 6 个聊天平台的运行依赖，frozen 包内要能 import。
+# build.yml 已 pip 装这些包；这里补它们的顶层模块与动态导入子模块。
+_hidden_channels = [
+    "lark_oapi", "lark_oapi.api",
+    "dingtalk_stream",
+    "wecom_aibot_sdk",
+    "qrcode", "Crypto",
+    "botpy", "botpy.gateway",  # pip 包名 qq-botpy，实际 import 名是 botpy
+    "telegram", "telegram.ext",
+    "socksio",
 ]
 
 # Pywebview native shell (Windows edgechromium container, pywebview 6.2.1)
@@ -83,7 +108,7 @@ for _dll in ("libffi-8.dll", "libcrypto-3-x64.dll", "libssl-3-x64.dll"):
 a = Analysis(
     [ENTRY],
     pathex=[SRC],
-    hiddenimports=_hidden + _hidden_shell,
+    hiddenimports=_hidden + _hidden_shell + _hidden_channels,
     datas=collect_data_files("nanobot")
     + collect_data_files("pythonnet")
     + collect_data_files("clr_loader"),

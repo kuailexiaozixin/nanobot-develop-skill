@@ -2,6 +2,10 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 安装包聊天平台定制
+
+- **CI 定制聊天平台**：`build.yml` clone 后移除 linear/mattermost/napcat/signal/whatsapp_agent/whatsapp 目录、pip 预装飞书/钉钉/企微/微信/QQ/Telegram 的运行依赖，新增 Verify channel customization 步骤断言"5删6留 + 依赖可 import"；`Nanobot.spec` 的 `_hidden` 排除被删 channel、`_hidden_channels` 补 6 平台依赖子模块（qq 实际 import 名为 `botpy` 非 `qq_botpy`）。
+
 ## 案例融入正文
 
 - **解读集案例呈现方式重构**：删去各篇独立的「各实例怎么体现/各实例覆盖」小节（原多为突兀罗列），把四案例的源码佐证融入正文对应机制段落——以例为证（如 Channel 篇用 Nanopilot 反向利用印证发现机制、Tool 篇用四种注册法印证注册路径、可靠性篇用四案例印证三套机制）。低关联的「各实例均未用 MCP」等直接删除；同步重排受影响的节号、修正交叉引用与标题粘连。
