@@ -123,8 +123,15 @@ jobs:
             if (-not (Test-Path (Join-Path $ch $c))) { throw "preset channel missing: $c" }
           }
           Write-Host "channel dirs OK: dropped=$($drop -join ',') kept=$($keep -join ',')"
-          # 依赖可导入（构建环境即 frozen 收集来源，能 import 说明 PyInstaller 收得到）
-          python -c "import lark_oapi, dingtalk_stream, wecom_aibot_sdk, qrcode, Crypto, botpy, telegram.ext, socksio; print('channel deps import OK')"
+          # 决定性断言：frozen 包内必须有依赖的 dist-info 元数据，否则 nanobot 判 installed=False。
+          # 只验构建环境 import 会假绿（run71 的教训：装上了但没进 frozen 包）。
+          $internal = "dist/Nanobot/_internal"
+          $dists = @('lark_oapi','dingtalk_stream','wecom_aibot_sdk','qrcode','pycryptodome','qq_botpy','python_telegram_bot','socksio')
+          foreach ($d in $dists) {
+            $hit = Get-ChildItem -Path $internal -Directory -Filter "$d-*.dist-info" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $hit) { throw "dist-info missing in frozen package: $d (installed would be False)" }
+          }
+          Write-Host "dist-info OK: all preset channel deps present in frozen package"
 
       - name: Locate ISCC (choco may install to x64 or x86 path)
         id: iscc

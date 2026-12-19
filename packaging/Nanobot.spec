@@ -36,9 +36,11 @@ import os
 import sysconfig
 
 from PyInstaller.utils.hooks import (
+    collect_all,
     collect_data_files,
     collect_dynamic_libs,
     collect_submodules,
+    copy_metadata,
 )
 
 # PyInstaller exec()s the spec without __file__; SPECPATH is provided by the builder
@@ -67,17 +69,51 @@ _hidden = [
     and not any(m.startswith(p) for p in _DROPPED_CHANNELS)
 ]
 
-# 定制：预置 6 个聊天平台的运行依赖，frozen 包内要能 import。
-# build.yml 已 pip 装这些包；这里补它们的顶层模块与动态导入子模块。
-_hidden_channels = [
-    "lark_oapi", "lark_oapi.api",
-    "dingtalk_stream",
-    "wecom_aibot_sdk",
-    "qrcode", "Crypto",
-    "botpy", "botpy.gateway",  # pip 包名 qq-botpy，实际 import 名是 botpy
-    "telegram", "telegram.ext",
+# 定制：预置 6 个聊天平台的运行依赖，frozen 包内要能 import 且 installed=True。
+# 关键：光靠 hiddenimports 只收代码、不收 dist-info 元数据，导致 nanobot 的
+# optional_features.requirement_installed()（走 importlib.metadata.distribution）
+# 判 installed=False。collect_all() 收代码+数据，dist-info 另由下方 copy_metadata 收。
+# import 名与 pip 包名不同：qq-botpy→botpy、pycryptodome→Crypto、
+# python-telegram-bot→telegram；列表用 import 名（collect_all 按模块名找）。
+_CHANNEL_PACKAGES = (
+    "lark_oapi",       # 飞书
+    "dingtalk_stream",  # 钉钉
+    "wecom_aibot_sdk",  # 企业微信
+    "qrcode",          # 微信/QQ 二维码
+    "Crypto",          # 微信 pycryptodome
+    "botpy",           # QQ（pip 名 qq-botpy）
+    "telegram",        # Telegram（pip 名 python-telegram-bot）
     "socksio",
-]
+)
+# dist-info 元数据用 pip 发行版名（与 import 名不同）。
+# 必须收进 frozen 包，否则 nanobot 的 optional_features.requirement_installed()
+# 找不到发行版、判 installed=False、用户还得点"下载"。
+_CHANNEL_DIST_NAMES = (
+    "lark-oapi",
+    "dingtalk-stream",
+    "wecom-aibot-sdk-python",
+    "qrcode",
+    "pycryptodome",
+    "qq-botpy",
+    "python-telegram-bot",
+    "socksio",
+)
+_channel_hidden, _channel_datas, _channel_binaries = [], [], []
+for _pkg in _CHANNEL_PACKAGES:
+    try:
+        _hi, _da, _bi = collect_all(_pkg)
+        _channel_hidden += _hi
+        _channel_datas += _da
+        _channel_binaries += _bi
+    except Exception as _exc:
+        print(f"[channel] collect_all({_pkg}) failed: {_exc}")
+# copy_metadata 把 dist-info 目录收进 _internal，令 importlib.metadata 可查。
+for _dist in _CHANNEL_DIST_NAMES:
+    try:
+        _channel_datas += copy_metadata(_dist)
+    except Exception as _exc:
+        print(f"[channel] copy_metadata({_dist}) failed: {_exc}")
+_hidden_channels = _channel_hidden
 
 # Pywebview native shell (Windows edgechromium container, pywebview 6.2.1)
 # Both packages register their own PyInstaller hooks: webview collects
@@ -111,13 +147,15 @@ a = Analysis(
     hiddenimports=_hidden + _hidden_shell + _hidden_channels,
     datas=collect_data_files("nanobot")
     + collect_data_files("pythonnet")
-    + collect_data_files("clr_loader"),
+    + collect_data_files("clr_loader")
+    + _channel_datas,
     # ClrLoader.dll lives in clr_loader (pythonnet's bundled hook only
     # collects pythonnet's own files) - the .NET loader binary is the one
     # piece of the interop chain that would otherwise be missing at runtime.
     binaries=collect_dynamic_libs("pythonnet")
     + collect_dynamic_libs("clr_loader")
-    + _shared,
+    + _shared
+    + _channel_binaries,
     excludes=["unittest", "pydoc", "_editable_impl_nanobot_ai"],
     noarchive=False,
     module_collection_mode={"nanobot": "pyz+py"},
