@@ -13,7 +13,7 @@
 ## 修复裁剪后搜索报错
 
 - **问题**：卸载 primp 后 web.py 仍默认/fallback 到 duckduckgo（`web_config.py` 默认 provider=duckduckgo、11 处 fallback、`_effective_provider` 两处回退），检索时 `_search_duckduckgo` → `import primp` 报 ModuleNotFoundError，用户实测"搜索网页失败"。
-- **修复**：新增 `scripts/patch_search_provider.py`，构建期（clone 上游后、打包前）把默认/fallback 搜索后端从 duckduckgo 改为 keenable（无需 key 的 `/public` 端点，国内实测可达且返回真实结果，nanobot 原生支持）；patch 幂等、改前核验锚点、改后核验无残留。CI 加 Patch 步骤 + Verify slimming 断言（确认 web.py/web_config.py 无 ddgs 残留）。实测 patch 后 `WebSearchTool.execute` 返回真实结果、effective provider=keenable。
+- **修复**：新增 `scripts/patch_search_provider.py`，构建期（clone 上游后、打包前）把默认/fallback 搜索后端从 duckduckgo 改为 keenable（无需 key 的 `/public` 端点，国内实测可达且返回真实结果，nanobot 原生支持）；patch 幂等、改前核验锚点、改后核验无残留。CI 加 Patch 步骤 + Verify slimming 断言（确认 web.py/web_config.py 无 ddgs 残留）。实测 patch 后 `WebSearchTool.execute` 返回真实结果、effective provider=keenable。补第 3 条规则：已有配置显式写 `provider=duckduckgo` 时 `_refresh_config()` 会覆盖默认值，需在 `_effective_provider` 内把 duckduckgo 规范化为 keenable——否则用户实测仍报 `No module named primp`；实测显式 ddgs 配置现已规范化为 keenable 且搜索成功。
 
 ## 构建裁剪：setuptools 与 primp
 

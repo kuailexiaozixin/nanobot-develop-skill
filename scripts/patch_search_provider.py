@@ -27,6 +27,12 @@ EFF_NEW_1 = '        if provider == "searxng" and not self._searxng_base():\n   
 EFF_OLD_2 = '            return provider if self._api_key(provider) else "duckduckgo"'
 EFF_NEW_2 = '            return provider if self._api_key(provider) else "keenable"'
 
+# 4) 已有配置里显式写 duckduckgo 时也要规范化(_refresh_config 会覆盖默认值)
+EFF_OLD_3 = '        provider = self.config.provider.strip().lower() or "brave"'
+EFF_NEW_3 = ('        provider = self.config.provider.strip().lower() or "brave"\n'
+             '        if provider == "duckduckgo":  # patched: ddgs/primp removed\n'
+             '            provider = "keenable"')
+
 # 3) 所有 fallback 调用与对应 warning 文本
 CALL_OLD = "return await self._search_duckduckgo(query, n)"
 CALL_NEW = "return await self._search_keenable(query, n)"
@@ -37,7 +43,7 @@ def patch_web(web: Path) -> None:
     if CALL_NEW in s and CALL_OLD not in s:
         print("[patch] web.py already patched, skip")
         return
-    for old, new in ((EFF_OLD_1, EFF_NEW_1), (EFF_OLD_2, EFF_NEW_2)):
+    for old, new in ((EFF_OLD_1, EFF_NEW_1), (EFF_OLD_2, EFF_NEW_2), (EFF_OLD_3, EFF_NEW_3)):
         if old not in s:
             raise SystemExit(f"[patch] anchor missing in web.py: {old[:50]!r}")
         s = s.replace(old, new)
@@ -48,7 +54,7 @@ def patch_web(web: Path) -> None:
     # warning 文本同步（措辞，非功能；避免日志误导）
     s = s.replace("falling back to DuckDuckGo", "falling back to Keenable")
     web.write_text(s, encoding="utf-8")
-    print(f"[patch] web.py: 2 effective-provider fallbacks + {n_calls} fallback calls -> keenable")
+    print(f"[patch] web.py: 3 effective-provider rules + {n_calls} fallback calls -> keenable")
 
 
 def patch_cfg(cfg: Path) -> None:
