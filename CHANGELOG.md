@@ -10,6 +10,10 @@
 
 - **解读集案例呈现方式重构**：删去各篇独立的「各实例怎么体现/各实例覆盖」小节（原多为突兀罗列），把四案例的源码佐证融入正文对应机制段落——以例为证（如 Channel 篇用 Nanopilot 反向利用印证发现机制、Tool 篇用四种注册法印证注册路径、可靠性篇用四案例印证三套机制）。低关联的「各实例均未用 MCP」等直接删除；同步重排受影响的节号、修正交叉引用与标题粘连。
 
+## 技能审查：provider 裁剪知识缺口
+
+- **06-Tools 篇补「web_search 的 provider 链与裁剪连锁影响」**：源码级记 provider 选择链（`_effective_provider`/`SEARCH_PROVIDER_OPTIONS`/`WebSearchConfig` 默认/十余处 DDG fallback）+ 砍依赖必须同步改配置默认值与 fallback 的教训（本次裁 primp 后 `No module named primp` 的根因），并强调改后须实测 `execute()` 而非只看启动；四案例视角说明该经验主要作用于打包裁剪场景。
+
 ## 修复裁剪后搜索报错
 
 - **问题**：卸载 primp 后 web.py 仍默认/fallback 到 duckduckgo（`web_config.py` 默认 provider=duckduckgo、11 处 fallback、`_effective_provider` 两处回退），检索时 `_search_duckduckgo` → `import primp` 报 ModuleNotFoundError，用户实测"搜索网页失败"。

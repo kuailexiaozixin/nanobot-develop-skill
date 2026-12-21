@@ -56,6 +56,20 @@ Runner 调用的核心函数，关键机制：
 
 要点：在旧版工具缝里做领域化，不必动 `ToolRegistry` 或执行逻辑——注册合适的类、注入密钥、把状态落文件即可。
 
+## 八、web_search 的 provider 链：裁剪依赖的连锁影响
+
+`WebSearchTool`（`agent/tools/web.py`）是"多 provider + 统一 fallback"的内建工具，它的一个工程陷阱值得单独记：**砍掉某个 provider 的依赖，必须同步改配置默认值和 fallback 链，否则工具仍会选它、运行期报缺模块**。
+
+**provider 选择链**（源码级）：`_effective_provider()` 读 `config.provider`，三处会导向 DuckDuckGo——`searxng` 没配 base_url 时回退、需 key 的 provider（brave/tavily/jina…）没 key 时回退、以及配置直接写 `duckduckgo`；`SEARCH_PROVIDER_OPTIONS` 把 `duckduckgo` 列为 `credential=none`（无 key 即可用），`WebSearchConfig.provider` 默认也是 `duckduckgo`。此外有十余处 `_search_<provider>` 在自身失败时 `return await self._search_duckduckgo(...)`（DDG 是**统一兜底**）。`_search_duckduckgo()` 内部 `from ddgs import DDGS`、ddgs 又依赖 primp（Rust HTTP 客户端）。
+
+**连锁关系**：移除 primp（省体积）→ ddgs 搜索抛 `ModuleNotFoundError` → 但因为 web.py 顶层 `from ddgs.exceptions import DDGSException` 是硬 import，**不能连 ddgs 包一起排除**（否则整个应用启动崩溃）；更隐蔽的是，即便应用能启动，`_effective_provider()` 仍把 duckduckgo 当默认/兜底，用户配置里写着 `provider: duckduckgo` 时每次搜索都会走到失效的 DDG 分支。
+
+**正确做法**（构建期 patch 上游源码，不动仓库快照）：三处一起改——① `WebSearchConfig.provider` 默认值改成一个无需 key 且国内可达的 provider（如 keenable 的 `/public` 端点）；② `_effective_provider()` 的所有 duckduckgo 返回/回退值改成新 provider，并加一条"配置显式写 duckduckgo 时规范化为新 provider"（因为 `_refresh_config()` 会用用户配置覆盖默认值）；③ 十余处 fallback 调用同步改。改后必须**实测搜索工具真实调用**（不是只看应用启动）——构造 `WebSearchTool(config=WebSearchConfig(provider='duckduckgo'))` 调 `execute()`，确认 `_effective_provider()` 返回新 provider 且返回结果，才算闭环。只验"应用能启动 + WebUI 200"会漏掉这类运行期才触发的 provider 分支。
+
+**案例视角**：Finclaw 用旧版 `web.py`、provider 选择链更简单（无 keenable/anysearch 这些新 provider），它依赖领域工具而非 web_search 兜底，裁剪影响小；Nanopilot 是外部客户端、根本不跑服务端 web_search；ScholarPilot 在 vendor 里自建科研搜索 API、绕开这条 provider 链；QuantNodes 走库级消费、web_search 用 nanobot 默认 provider——所以"裁 provider 要同步改默认值+fallback"这条经验主要作用于**直接打包官方 nanobot 且裁剪依赖**的场景。
+
+**官方配置参考** [configure-web-search.md](../../../docs/guides/configure-web-search.md) 只讲"怎么配 provider/API key"，不涉及裁剪依赖的连锁影响——这是打包裁剪场景的增量知识。
+
 ## 源码核对基准
 
 `agent/tools/*.py`；`test-suite/tests/test_tool_contextvars.py`、`test_file_tool_toggle.py`、`tools/`；随版本变动。
