@@ -10,6 +10,10 @@
 
 - **解读集案例呈现方式重构**：删去各篇独立的「各实例怎么体现/各实例覆盖」小节（原多为突兀罗列），把四案例的源码佐证融入正文对应机制段落——以例为证（如 Channel 篇用 Nanopilot 反向利用印证发现机制、Tool 篇用四种注册法印证注册路径、可靠性篇用四案例印证三套机制）。低关联的「各实例均未用 MCP」等直接删除；同步重排受影响的节号、修正交叉引用与标题粘连。
 
+## 同步提速：接入 gh_fast
+
+- `sync_upstream.py` 的 `download_tarball()` 在 codeload 通道优先复用 github 技能的 `gh_fast.py`（松耦合定位：环境变量 `GH_FAST_PY` → 同级 user_skills/github/...，找不到则降级原 curl 链；纯标准库、退出码+JSON 契约）。gh_fast 做延迟择优 IP + 分段 + 换线，实测同一 codeload tarball 从默认 28–134 KB/s 提到 0.42 MB/s；SYNCLOG 通道名记为 `gh_fast` 便于溯源。
+
 ## installer 分段自愈加固
 
 - `download_installer.py` 新增 `_clean_all_stale_segments()`，在 main 所有入口(含 `--list`)最前无条件清理上次被强杀遗留的 `.exe.part/.partN/.part.tmp`——断点续传的段文件在正常/异常路径都会清，但进程被 SIGKILL 时 cleanup 没机会跑；本次加固确保任何后续调用先自愈、不残留。实测造 4 种残留跑 `--list` 全清、主 exe 完好。

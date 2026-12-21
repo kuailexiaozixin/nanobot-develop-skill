@@ -422,6 +422,49 @@ def _extract_tarball(tarball: Path, tmp: Path, expected_files: int | None) -> Pa
             shutil.rmtree(root, ignore_errors=True)
 
 
+def _find_gh_fast() -> Path | None:
+    """松耦合定位 github 技能的 gh_fast.py 提速工具（纯标准库、可跨技能复用）。
+
+    优先级：环境变量 GH_FAST_PY → 与技能同级的 user_skills/github/github-access/scripts/。
+    找不到返回 None，下载走原有 curl 通道链，不引入硬依赖。
+    """
+    candidates: list[Path] = []
+    env = os.environ.get("GH_FAST_PY", "").strip()
+    if env:
+        candidates.append(Path(env).expanduser())
+    # SKILL_ROOT = .../user_skills/nanobot，images 目录的父级即 user_skills。
+    user_skills = SKILL_ROOT.parent
+    candidates.append(
+        user_skills / "github" / "github-access" / "scripts" / "gh_fast.py"
+    )
+    for c in candidates:
+        try:
+            if c.is_file():
+                return c
+        except OSError:
+            continue
+    return None
+
+
+def _download_via_gh_fast(gh_fast: Path, url: str, tarball: Path) -> bool:
+    """用 gh_fast.py 分段/择优IP下载到 tarball；成功且 gzip 完整返回 True。"""
+    try:
+        r = run(
+            [sys.executable, str(gh_fast), "--json", "download", url,
+             "-o", str(tarball), "-j", "8", "--speed-rank"],
+            timeout=DOWNLOAD_TIMEOUT,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        print(f"  gh_fast 下载超时/失败：{url}")
+        return False
+    if r.returncode != 0 or not tarball.exists():
+        return False
+    if tarball.stat().st_size > MAX_TARBALL_BYTES:
+        tarball.unlink(missing_ok=True)
+        return False
+    return _gzip_complete(tarball)
+
+
 def download_tarball(repo: str, sha: str, expected_files: int | None = None,
                      *, tree_verified: bool = False) -> tuple[Path | None, str]:
     """下载已检测 SHA 的 tarball 并安全解包；tree_verified 才允许第三方代理通道。
@@ -446,16 +489,28 @@ def download_tarball(repo: str, sha: str, expected_files: int | None = None,
         "archive": f"https://github.com/{repo}/archive/{sha}.tar.gz",
         "ghfast": f"https://ghfast.top/https://github.com/{repo}/archive/{sha}.tar.gz",
     }
+    gh_fast = _find_gh_fast()
     for channel in channels:
-        try:
-            r = run(["curl.exe", "-sL", "-o", str(tarball), urls[channel],
-                     "-w", "%{http_code}", "--max-filesize", str(MAX_TARBALL_BYTES)],
-                    timeout=DOWNLOAD_TIMEOUT)
-        except (OSError, subprocess.TimeoutExpired):
-            print(f"  下载失败或超时（{DOWNLOAD_TIMEOUT}s）：{urls[channel]}")
-            tarball.unlink(missing_ok=True)
-            continue
-        if r.returncode == 0 and tarball.exists() and r.stdout.strip() == "200":
+        used_channel = channel
+        # codeload 通道优先走 gh_fast（分段/择优IP/换线），成功则跳过裸 curl。
+        if channel == "codeload" and gh_fast is not None:
+            if _download_via_gh_fast(gh_fast, urls[channel], tarball):
+                used_channel = "gh_fast"
+            else:
+                tarball.unlink(missing_ok=True)
+        if used_channel != "gh_fast":
+            try:
+                r = run(["curl.exe", "-sL", "-o", str(tarball), urls[channel],
+                         "-w", "%{http_code}", "--max-filesize", str(MAX_TARBALL_BYTES)],
+                        timeout=DOWNLOAD_TIMEOUT)
+            except (OSError, subprocess.TimeoutExpired):
+                print(f"  下载失败或超时（{DOWNLOAD_TIMEOUT}s）：{urls[channel]}")
+                tarball.unlink(missing_ok=True)
+                continue
+            if not (r.returncode == 0 and tarball.exists() and r.stdout.strip() == "200"):
+                tarball.unlink(missing_ok=True)
+                continue
+        if tarball.exists():
             try:
                 too_large = tarball.stat().st_size > MAX_TARBALL_BYTES
             except OSError:
@@ -470,7 +525,7 @@ def download_tarball(repo: str, sha: str, expected_files: int | None = None,
             if root is not None:
                 with _TARBALL_CACHE_LOCK:
                     _TARBALL_EXTRACT_CACHE[key] = root
-                return root, channel
+                return root, used_channel
             for child in slot.iterdir():
                 if child.is_dir():
                     shutil.rmtree(child, ignore_errors=True)
