@@ -10,6 +10,11 @@
 
 - **解读集案例呈现方式重构**：删去各篇独立的「各实例怎么体现/各实例覆盖」小节（原多为突兀罗列），把四案例的源码佐证融入正文对应机制段落——以例为证（如 Channel 篇用 Nanopilot 反向利用印证发现机制、Tool 篇用四种注册法印证注册路径、可靠性篇用四案例印证三套机制）。低关联的「各实例均未用 MCP」等直接删除；同步重排受影响的节号、修正交叉引用与标题粘连。
 
+## 修复裁剪后搜索报错
+
+- **问题**：卸载 primp 后 web.py 仍默认/fallback 到 duckduckgo（`web_config.py` 默认 provider=duckduckgo、11 处 fallback、`_effective_provider` 两处回退），检索时 `_search_duckduckgo` → `import primp` 报 ModuleNotFoundError，用户实测"搜索网页失败"。
+- **修复**：新增 `scripts/patch_search_provider.py`，构建期（clone 上游后、打包前）把默认/fallback 搜索后端从 duckduckgo 改为 keenable（无需 key 的 `/public` 端点，国内实测可达且返回真实结果，nanobot 原生支持）；patch 幂等、改前核验锚点、改后核验无残留。CI 加 Patch 步骤 + Verify slimming 断言（确认 web.py/web_config.py 无 ddgs 残留）。实测 patch 后 `WebSearchTool.execute` 返回真实结果、effective provider=keenable。
+
 ## 构建裁剪：setuptools 与 primp
 
 - **spec excludes 加 `setuptools`/`_distutils_hack`**：源码级核实 nanobot 零引用、唯一 import 者 `cffi._shimmed_dist_utils` 仅在 CFFI 运行时编译路径触发（冻结包用预编译 `_cffi_backend.pyd`、不触发），其余模块仅 docstring 提及；排除安全。

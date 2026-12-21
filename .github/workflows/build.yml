@@ -53,6 +53,13 @@ jobs:
           if (Test-Path upstream/tests) { Remove-Item -Recurse -Force upstream/tests }
           if (Test-Path upstream/images) { Remove-Item -Recurse -Force upstream/images }
 
+      - name: Patch search provider (ddgs removed -> keenable)
+        shell: pwsh
+        run: |
+          # ddgs/primp 已裁剪(国内不可用)，把默认/fallback 搜索后端从 DuckDuckGo
+          # 改成 Keenable(无需 key 的 /public 端点，国内实测可达)；patch 幂等且自带核验。
+          python scripts/patch_search_provider.py upstream
+
       - name: Resolve WebUI dist from PyPI wheel (no Bun needed)
         shell: pwsh
         run: |
@@ -140,6 +147,11 @@ jobs:
           if (Test-Path "$internal\\primp") { throw "primp should be removed but exists" }
           # setuptools 实体目录不应存在(PYZ 里也已由 spec excludes 排除)
           if (Test-Path "$internal\\setuptools") { throw "setuptools should be removed but exists" }
+          # 搜索 provider patch 必须生效：web.py 无 ddgs fallback、默认 keenable
+          $web = Get-Content "$internal\\nanobot\\agent\\tools\\web.py" -Raw
+          if ($web -match '_search_duckduckgo\(query, n\)' -or $web -match 'return "duckduckgo"') { throw "search patch not applied: ddgs fallback still present" }
+          $cfg = Get-Content "$internal\\nanobot\\agent\\tools\\web_config.py" -Raw
+          if ($cfg -match 'provider: str = "duckduckgo"') { throw "search patch not applied: default still duckduckgo" }
           # 核心原生依赖必须仍在：cryptography(实体目录)，_cffi_backend.pyd(cryptography 用)
           # cffi/ddgs 是纯模块、在 PYZ 内(无实体目录)，由后续 Smoke test 的启动成功间接验证。
           if (-not (Test-Path "$internal\\cryptography")) { throw "core module missing: cryptography" }
