@@ -93,7 +93,12 @@ a = Analysis(
     binaries=collect_dynamic_libs("pythonnet")
     + collect_dynamic_libs("clr_loader")
     + _shared,
-    excludes=["unittest", "pydoc", "_editable_impl_nanobot_ai"],
+    excludes=[
+        "unittest", "pydoc", "_editable_impl_nanobot_ai",
+        # 构建期残留：setuptools 仅在 CFFI 运行时编译 C 扩展时用到，冻结包用预编译 .pyd、不触发；
+        # _distutils_hack 是 setuptools 的 .pth 注入。二者无运行时引用，排除以缩减 PYZ。
+        "setuptools", "_distutils_hack",
+    ],
     noarchive=False,
     module_collection_mode={"nanobot": "pyz+py"},
 )

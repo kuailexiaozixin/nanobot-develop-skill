@@ -70,6 +70,10 @@ jobs:
           python -m pip install pyinstaller==6.22.3
           # pywebview 原生壳(WebView2 窗口): 与本机实测组合同版本, 壳不可用时自动回退系统浏览器
           python -m pip install pywebview==6.2.1 pythonnet==3.2.1
+          # 裁剪：primp 是 ddgs 的 Rust HTTP 客户端(约 9MB 原生扩展)，国内网络下 ddgs
+          # 所有引擎均超时不可用，primp 无实际价值；卸载后 ddgs 的 exceptions 仍可 import
+          # (web.py 顶层依赖)，仅 DDG 后端搜索会降级不可用，其余 provider 不受影响。
+          python -m pip uninstall -y primp || echo "primp not installed, skip"
 
       - name: Verify bundled WebView2 Evergreen Bootstrapper
         shell: pwsh
@@ -127,6 +131,20 @@ jobs:
             throw "ISCC produced no installer in $outDir"
           }
           Get-ChildItem "$outDir/*.exe" | Format-Table Name, Length -AutoSize
+
+      - name: Verify slimming (setuptools/primp removed, core intact)
+        shell: pwsh
+        run: |
+          $internal = "dist\\Nanobot\\_internal"
+          # primp 原生扩展必须已移除(约 9MB)，ddgs 的 exceptions 仍保留(web.py 顶层依赖)
+          if (Test-Path "$internal\\primp") { throw "primp should be removed but exists" }
+          # setuptools 实体目录不应存在(PYZ 里也已由 spec excludes 排除)
+          if (Test-Path "$internal\\setuptools") { throw "setuptools should be removed but exists" }
+          # 核心原生依赖必须仍在：cryptography(实体目录)，_cffi_backend.pyd(cryptography 用)
+          # cffi/ddgs 是纯模块、在 PYZ 内(无实体目录)，由后续 Smoke test 的启动成功间接验证。
+          if (-not (Test-Path "$internal\\cryptography")) { throw "core module missing: cryptography" }
+          if (-not (Test-Path "$internal\\_cffi_backend.cp313-win_amd64.pyd")) { throw "core native missing: _cffi_backend" }
+          Write-Host "slimming OK: primp+setuptools removed, cryptography+_cffi_backend intact"
 
       - name: Smoke test (double-click equivalent)
         shell: pwsh

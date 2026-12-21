@@ -10,6 +10,12 @@
 
 - **解读集案例呈现方式重构**：删去各篇独立的「各实例怎么体现/各实例覆盖」小节（原多为突兀罗列），把四案例的源码佐证融入正文对应机制段落——以例为证（如 Channel 篇用 Nanopilot 反向利用印证发现机制、Tool 篇用四种注册法印证注册路径、可靠性篇用四案例印证三套机制）。低关联的「各实例均未用 MCP」等直接删除；同步重排受影响的节号、修正交叉引用与标题粘连。
 
+## 构建裁剪：setuptools 与 primp
+
+- **spec excludes 加 `setuptools`/`_distutils_hack`**：源码级核实 nanobot 零引用、唯一 import 者 `cffi._shimmed_dist_utils` 仅在 CFFI 运行时编译路径触发（冻结包用预编译 `_cffi_backend.pyd`、不触发），其余模块仅 docstring 提及；排除安全。
+- **build.yml 卸载 primp**：primp(约 9MB Rust 原生扩展)是 ddgs 的 HTTP 客户端，实测 ddgs 全部引擎在国内超时/连接被拒、不可用；卸载后 `ddgs.exceptions` 仍可 import（web.py 顶层依赖不崩），仅 DDG 后端降级不可用，其余搜索 provider 不受影响。ddgs 本身保留（web.py 顶层硬 import，排除会崩）。
+- **CI 新增 Verify slimming 断言**：确认 primp/setuptools 实体目录移除、`cryptography`/`_cffi_backend` 保留；Smoke test 启动成功间接验证 PYZ 内 cffi/ddgs 完好。
+
 ## 知识分层补充与 installer 自愈
 
 - **03 上下文与记忆工程 §二 补「记忆范围分层」**：源码级归纳 `dream.md` 的五层写入地图（SOUL/USER/MEMORY/wiki/skills 按作用域）、两条边界原则（常驻极少、成熟标签同范围流动）、四案例实证（Finclaw 领域事实提层 / ScholarPilot wiki 索引分层 / Nanopilot 客户端底线 / QuantNodes `topic-quant-dream.md` 在 wiki 层自建主题页）。
