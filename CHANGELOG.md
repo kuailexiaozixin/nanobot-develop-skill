@@ -10,6 +10,10 @@
 
 - **解读集案例呈现方式重构**：删去各篇独立的「各实例怎么体现/各实例覆盖」小节（原多为突兀罗列），把四案例的源码佐证融入正文对应机制段落——以例为证（如 Channel 篇用 Nanopilot 反向利用印证发现机制、Tool 篇用四种注册法印证注册路径、可靠性篇用四案例印证三套机制）。低关联的「各实例均未用 MCP」等直接删除；同步重排受影响的节号、修正交叉引用与标题粘连。
 
+## installer 分段自愈加固
+
+- `download_installer.py` 新增 `_clean_all_stale_segments()`，在 main 所有入口(含 `--list`)最前无条件清理上次被强杀遗留的 `.exe.part/.partN/.part.tmp`——断点续传的段文件在正常/异常路径都会清，但进程被 SIGKILL 时 cleanup 没机会跑；本次加固确保任何后续调用先自愈、不残留。实测造 4 种残留跑 `--list` 全清、主 exe 完好。
+
 ## 技能审查：provider 裁剪知识缺口
 
 - **06-Tools 篇补「web_search 的 provider 链与裁剪连锁影响」**：源码级记 provider 选择链（`_effective_provider`/`SEARCH_PROVIDER_OPTIONS`/`WebSearchConfig` 默认/十余处 DDG fallback）+ 砍依赖必须同步改配置默认值与 fallback 的教训（本次裁 primp 后 `No module named primp` 的根因），并强调改后须实测 `execute()` 而非只看启动；四案例视角说明该经验主要作用于打包裁剪场景。

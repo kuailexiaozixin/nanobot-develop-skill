@@ -119,6 +119,24 @@ def _clean_segments(dest: Path) -> None:
             pass
 
 
+def _clean_all_stale_segments(dest_dir: Path) -> None:
+    """启动时无条件清理目录里所有上次遗留的分段(.exe.part/.exe.partN/.part.tmp)。
+
+    断点续传的 .partN 在正常完成/异常路径都会被清，但进程被外部强杀
+    (超时 SIGKILL、断电)时 cleanup 代码没机会执行，会残留孤儿段。下次脚本
+    任何下载入口先跑本函数自愈，确保不留垃圾；只删含 '.part' 的文件，
+    绝不碰主 .exe 或其它资产。"""
+    if not dest_dir.is_dir():
+        return
+    for p in dest_dir.iterdir():
+        if p.is_file() and ".part" in p.name:
+            try:
+                p.unlink(missing_ok=True)
+                log(f"清理遗留分段：{p.name}")
+            except OSError:
+                pass
+
+
 def _get_single(
     url: str,
     dest: Path,
@@ -393,11 +411,15 @@ def main() -> int:
     )
     a = ap.parse_args()
 
+    # 任何入口(含 --list)先自愈清理上次被强杀遗留的分段残留，确保不残留 .partN。
+    # 放在最前，因为中断可能发生在任意阶段，下一次调用无论意图为何都先收拾干净。
+    dest_dir = Path(a.dest)
     if a.list:
+        _clean_all_stale_segments(dest_dir)
         return list_releases()
 
-    dest_dir = Path(a.dest)
     dest_dir.mkdir(parents=True, exist_ok=True)
+    _clean_all_stale_segments(dest_dir)
     if a.auto:
         return auto(dest_dir, a.tag)
     return download(a.tag, dest_dir, a.force)
