@@ -42,7 +42,7 @@ Channel 把外部平台翻译成 `InboundMessage` 投入 Bus，把 `OutboundMess
 
 ## 四、安全边界
 
-`is_allowed(sender_id)` + pairing 机制是 channel access control 的核心（`channels/base.py`、`pairing/`，见 [architecture.md § Security Boundaries](../../../docs/architecture.md#security-boundaries)）。改 channel 时把访问控制当功能行为。
+`is_allowed(sender_id)` + pairing 机制是 channel access control 的核心（`channels/base.py`、`pairing/`，见 [concepts.md § Tools and Safety](../../../docs/concepts.md#tools-and-safety) 与 [navigation.md](../../../development-guide/navigation.md)）。改 channel 时把访问控制当功能行为。
 
 ## 五、二开时怎么接 Channel
 

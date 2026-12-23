@@ -27,7 +27,7 @@ Provider 把"给模型发消息"适配到各家 LLM 服务：认证、端点/模
 
 ## 三、选择路由：`resolve_provider_route()`（routing.py）
 
-源码实现比 [architecture.md § Providers](../../../docs/architecture.md#providers) 的描述更精确。流程：
+源码实现比 [concepts.md § Providers and Model Presets](../../../docs/concepts.md#providers-and-model-presets) 的描述更精确。流程：
 
 1. **模型覆盖隔离**：若传了 `model`，用 `isolate_request_overrides` 把请求级覆盖与 preset 隔离；
 2. **定 provider**：`config.get_provider_name(model, preset=preset)` + `get_provider(...)`；
@@ -58,6 +58,6 @@ Provider 选择由配置与 `resolve_provider_route()` 决定，不是硬编码�
 
 ## 源码核对基准
 
-`providers/registry.py`、`providers/routing.py`、[development.md § Adding an LLM Provider](../../../docs/development.md#adding-an-llm-provider)；`test-suite/tests/providers/`；随版本变动。
+`providers/registry.py`、`providers/routing.py`、[providers.md](../../../docs/providers.md)、[navigation.md](../../../development-guide/navigation.md)；`test-suite/tests/providers/`。
 
 **流程链**：[流程 4 Runner](04-AgentRunner.md) → [流程 5 Provider] → [流程 6 Tools](06-Tools.md)。

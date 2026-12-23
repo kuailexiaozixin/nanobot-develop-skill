@@ -2,6 +2,12 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 上游大版本对齐（docs / .agent / tests / conftest）
+
+- **官方文档与指南收缩**：上游删除 `architecture.md`、`development.md`、`channel-package-guide.md`、`update-protocol.md`、`releasing.md`、`ci.md` 等文档，`.agent/` 仅保留 `navigation.md`（Code and test map）。`SKILL.md`、`README.md` 与解读集全面改引 `concepts.md`、`providers.md`、`configuration.md`、`webui.md`、`navigation.md` 与 `test-suite/README.md`；台账结构锚点同步改指 `navigation.md` 的现行标题。
+- **测试快照与 conftest**：`test-suite/conftest.py` 按上游重拉（`image_dimensions` → `media_metadata`、`sessions.project_history` → `sessions._store.project_history`、`append_transcript_object` 归属 `agent.session_helpers` 等），台账 `file_blob_sha` 锚点与 SYNCLOG 同步更新；`test-suite/README.md` 清理已删测试并补入新增测试契约。
+- **源码级解读核验**：修正 `_assemble_outbound` → `_prepare_outbound`/`TurnDelivery`、`drain_inputs` → `_drain_session_inputs`、`INTERNAL_CONTINUATION_META` → `internal_continuation_meta()` 等过期符号；补充 `utils/media_metadata.py` / `utils/video_dimensions.py` 的媒体尺寸探测说明；清除残留行号与不稳定计数，修正断链与锚点。
+
 ## 安装包聊天平台定制
 
 - **CI 定制聊天平台**：`build.yml` clone 后移除 linear/mattermost/napcat/signal/whatsapp_agent/whatsapp 目录、pip 预装飞书/钉钉/企微/微信/QQ/Telegram 的运行依赖，新增 Verify channel customization 步骤断言"5删6留 + 依赖可 import"；`Nanobot.spec` 的 `_hidden` 排除被删 channel、`_hidden_channels` 补 6 平台依赖子模块（qq 实际 import 名为 `botpy` 非 `qq_botpy`）。

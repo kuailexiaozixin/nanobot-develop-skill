@@ -21,7 +21,7 @@ class MyTool(Tool):
 
 可选覆盖：`read_only` / `concurrency_safe` / `exclusive`（并发调度标记）、`enabled(ctx)` / `create(ctx)`（声明式装配）、`config_cls()`、`runtime_context_provider()`。
 
-## 三、必须遵守的契约（[architecture.md § Tools](../../../docs/architecture.md#tools) + 源码）
+## 三、必须遵守的契约（[navigation.md](../../../development-guide/navigation.md) 的 Tool arguments and execution 行 + 源码）
 
 1. **工具行为是模型契约**：工具名、schema、错误信息保持稳定，除非有意改；
 2. **每请求状态用 contextvar**：`current_request_context()` 读状态，不在共享实例存（[流程 6](../01-核心流程/06-Tools.md)第五节）；

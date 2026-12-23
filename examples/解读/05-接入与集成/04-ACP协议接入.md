@@ -1,6 +1,6 @@
 # 05 接入与集成 04 · ACP 协议接入：让编辑器把 nanobot 当成一个 Agent 后端
 
-> **接入链位置**：接入与集成组，源码 `nanobot/acp/` 子包 + `cli/commands.py` 的 `acp` 命令。**源码级**——依据权威安装源码，给出真实符号、行号与机制推演；行号随版本变动，以当场源码为准。ACP（Agent Client Protocol）把 nanobot 变成**编辑器里的一个 agent 后端**：编辑器负责界面，nanobot 负责推理和工具执行。本组前三篇见 [01 Python SDK](01-Python-SDK.md)、[02 WebSocket 服务端协议](02-WebSocket服务端协议.md)、[03 WebUI 浏览器工作台](03-WebUI浏览器工作台.md)。返回[总索引](../README.md)。
+> **接入链位置**：接入与集成组，源码 `nanobot/acp/` 子包 + `cli/commands.py` 的 `acp` 命令。**源码级**——依据权威安装源码，给出真实符号与机制推演；以当场源码为准。ACP（Agent Client Protocol）把 nanobot 变成**编辑器里的一个 agent 后端**：编辑器负责界面，nanobot 负责推理和工具执行。本组前三篇见 [01 Python SDK](01-Python-SDK.md)、[02 WebSocket 服务端协议](02-WebSocket服务端协议.md)、[03 WebUI 浏览器工作台](03-WebUI浏览器工作台.md)。返回[总索引](../README.md)。
 
 ## 一、ACP 和前三条接入路线有什么不一样
 

@@ -20,8 +20,8 @@ Windows 安装包由仓库内置 CI 构建：`packaging/`（PyInstaller spec + I
 2. **渠道与协议客户端**：聊天渠道总参考 `docs/chat-apps.md`，各平台分步指南（Telegram/Discord/Slack/飞书/WhatsApp/微信/QQ/Email/Mattermost/Linear）与单平台入门 `docs/guides/chat-app-ai-agent.md`；外部客户端经 WebSocket 对接的帧协议、鉴权、多会话与附件在 `docs/websocket.md`。源码落点是自包含渠道包 `channels/<name>/` 与 `channels/websocket/`。
 3. **实例、界面与运行形态**：浏览器工作台 `docs/webui.md`、上手 `docs/guides/ai-agent-webui.md`；自托管、长期运行、远端实例、网关常驻、多实例隔离、安全清单、agent 社区各有指南。源码落点是 WebUI 后端 `webui/ws_http.py` 与前端源码树 `webui/`。只需加外围菜单、不碰前端源码时，走"外壳式 UI 二开"（把 `web/dist/` 当黑盒在 `#root` 外注入），具体见解读集。
 4. **声明式扩展**（不改 Python 主程序）：MCP 三份文档分管预置、接入与工具暴露；Skill 五级发现、Agent Plugin v1、CLI Apps、提示模板覆盖、自动化都在此层。源码落点 `agent/skills.py`、`agent/plugins.py`、`apps/cli/service.py` 等。
-5. **代码级二开**：先按 `docs/architecture.md` 的 Extension Points 表判定归属（Provider、Channel、Tool、Agent Plugin、MCP、Skill、CLI App），再对着源码研读；提供方扩展主线 `docs/development.md`、渠道包规范 `docs/channel-package-guide.md`、产品构件心智模型 `docs/concepts.md`。深水区（`agent/loop.py`、`agent/runner.py`、hook、MessageBus、runtime context）须最小化改动。**对着源码系统学习开发时进入[解读集](./examples/解读/README.md)**——这是本技能的自研核心资产，按专题分组、以一条主线咬合：系统设计（道：控制面、Loop、约束、上下文、可靠性、目标、编码工艺）、核心流程（八环节 + 子代理自动化 + 入口网关 + 命令路由 + 持续目标）、代码领域（Main Files 各 Area + 安全 + 配置 + 提示词 + 上下文来源 + 用量 + 安装更新）、扩展类型（七种扩展点 + 转写 + 测试）、实例解读（源码 fork、外部客户端、vendor 内嵌、库级消费各条二开路线的源码级剖析）、接入集成（Python SDK、WebSocket、WebUI、Web API、改界面、ACP）。总索引支持"按问题定位"与"按符号定位"两种入口，每个案例在各篇实质体现。
-6. **观测与宿主集成**：`docs/python-sdk.md` 是编程入口（run/stream、session_key 隔离、AgentHook、context provider、持久化回调、会话/记忆/运行时助手），取舍与最小示例在 `docs/guides/python-ai-agent-sdk.md`；命令行全选项 `docs/cli-reference.md`（含 ACP 接入），版本更新 `docs/updating.md`、发布协议 `docs/update-protocol.md`、发布清单 `docs/releasing.md`、CI 边界 `docs/ci.md`、历史 `docs/release-archive.md`。
+5. **代码级二开**：先按 `docs/concepts.md` 的 `Main Building Blocks` / `Apps, Plugins, and Skills` 与 `development-guide/navigation.md` 的「Code and test map」判定归属（Provider、Channel、Tool、Agent Plugin、MCP、Skill、CLI App 七个一等扩展点的源码级边界见解读集·扩展类型），再对着源码研读；产品构件心智模型 `docs/concepts.md`。深水区（`agent/loop.py`、`agent/runner.py`、hook、MessageBus、runtime context）须最小化改动。**对着源码系统学习开发时进入[解读集](./examples/解读/README.md)**——这是本技能的自研核心资产，按专题分组、以一条主线咬合：系统设计（道：控制面、Loop、约束、上下文、可靠性、目标、编码工艺）、核心流程（八环节 + 子代理自动化 + 入口网关 + 命令路由 + 持续目标）、代码领域（Main Files 各 Area + 安全 + 配置 + 提示词 + 上下文来源 + 用量 + 安装更新 + 执行层沙箱 + 会话恢复 + 上下文治理）、扩展类型（七种扩展点 + 转写 + 测试）、实例解读（源码 fork、外部客户端、vendor 内嵌、库级消费各条二开路线的源码级剖析）、接入集成（Python SDK、WebSocket、WebUI、Web API、改界面、ACP）。总索引支持"按问题定位"与"按符号定位"两种入口，每个案例在各篇实质体现。
+6. **观测与宿主集成**：`docs/python-sdk.md` 是编程入口（run/stream、session_key 隔离、AgentHook、context provider、持久化回调、会话/记忆/运行时助手），取舍与最小示例在 `docs/guides/python-ai-agent-sdk.md`；命令行全选项 `docs/cli-reference.md`（含 ACP 接入），版本更新与迁移 `docs/updating.md`、发布与更新历史 `docs/release-archive.md`，CI 与发布流水线的测试契约见 `test-suite/README.md` 的「CI 门禁与发布流程」。
 
 定位目标源码用 `development-guide/navigation.md` 的「目标行为 → 源码 owner → 现有测试覆盖」任务索引，只沿命中行展开，不按目录邻近推断归属。`docs/`、`.agent/`→`development-guide/`、`tests/`→`test-suite/tests/` 是上游同步派生内容，与官方逐字一致，不在本地改动。
 
@@ -29,11 +29,11 @@ Windows 安装包由仓库内置 CI 构建：`packaging/`（PyInstaller spec + I
 
 铁律：无失败测试不写实现代码，缺陷修复先以测试复现。回归测试套件在 `test-suite/tests/`（索引 `test-suite/README.md` 按依赖层次介绍全部测试文件与保障契约），须在与快照版本配对的源码树中按上游布局运行；`conftest.py` 是单文件快照，由台账锚点监视漂移。
 
-按四步推进：红灯（写覆盖目标行为的最小测试，确认失败且原因符合预期）→ 绿灯（写最小实现使测试通过，按任务取用开发纪律）→ 重构（测试保持通过前提下整理）→ 全量验证（跑目标仓库全量套件，安装版体检只跑逻辑层子集）。实施期开发纪律就近取用 `development-guide/`：`design.md` 划核心与边缘准入、`gotchas.md` 记已知易错点、`security.md` 列必须保留的守卫、`simplify.md` 判断打补丁还是重构、`workflow.md` 定验证证据复用判据。
+按四步推进：红灯（写覆盖目标行为的最小测试，确认失败且原因符合预期）→ 绿灯（写最小实现使测试通过）→ 重构（测试保持通过前提下整理）→ 全量验证（跑目标仓库全量套件，安装版体检只跑逻辑层子集）。实施期按 `development-guide/navigation.md` 的「Code and test map」定位行为 owner 与对应测试；核心最小化、安全守卫与编码工艺的源码级纪律取用[解读集·方法论统领](./examples/解读/00-方法论统领/README.md)。
 
 ## 四、交付与排障
 
-交付时实现与验证证据一并给出：契约变更（WebUI HTTP、WebSocket 事件与 mutation、bootstrap、能力集、宿主切换、持久化浏览器状态）按 `development-guide/review-guide.md` 备齐证明并核实支持面；界面文案按 `development-guide/copywriting.md` 核对授权范围（只替换既有字符串值，新增 locale key 或改组件/样式须另行授权）。
+交付时实现与验证证据一并给出：契约变更（WebUI HTTP、WebSocket 事件与 mutation、bootstrap、能力集、宿主切换、持久化浏览器状态）按 `development-guide/navigation.md` 的 WebUI 段定位源码与测试并备齐证明；界面文案变更只替换既有字符串值，新增 locale key 或改组件/样式须另行授权。
 
 排障从 `docs/troubleshooting.md` 的 Fast Diagnosis Order 进入，按安装、配置、提供方与模型、网关、WebUI、渠道、工具与记忆分层定位，以最小用例复现；`nanobot status` 解读与证据收集见同文。
 

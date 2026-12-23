@@ -1,6 +1,6 @@
 # 组一 · 核心流程（Core Flow 八环节）
 
-> 本组逐一阐述官方 [architecture.md § Core Flow](../../../docs/architecture.md#core-flow) 的 Core Flow 图——一条消息在 nanobot 里从进到出的各运行时环节。本组讲"动态数据流"；静态代码组织见[组二](../02-代码领域/README.md)。返回[总索引](../README.md)。
+> 本组逐一阐述一条消息在 nanobot 里从进到出的各运行时环节（对应 [navigation.md](../../../development-guide/navigation.md) 的 Gateway and agent 段与 [concepts.md](../../../docs/concepts.md) 的构件地图）。本组讲"动态数据流"；静态代码组织见[组二](../02-代码领域/README.md)。返回[总索引](../README.md)。
 
 按消息时间序，八环节串成一条链：
 
@@ -17,7 +17,7 @@
 
 - [09 子代理与自动化](09-子代理与自动化.md) — 子代理委派 + cron/trigger/heartbeat，都是"绕过 Channel 直接注入总线"的入站扩展
 - [10 入口与网关部署](10-入口与网关部署.md) — 四种入口 + Gateway 启动项、双端口、受管进程与系统服务
-- [11 命令路由与斜杠指令](11-命令路由与斜杠指令.md) — `/` 命令在进 Loop **之前**被拦截改写，priority/exact/prefix 三层匹配、15 个核心命令、多语言
+- [11 命令路由与斜杠指令](11-命令路由与斜杠指令.md) — `/` 命令在进 Loop **之前**被拦截改写，priority/exact/prefix 三层匹配、核心命令注册表、多语言
 - [12 持续目标与 Goal 运行时](12-持续目标与Goal运行时.md) — `/goal` 创建的持续目标怎么跨轮推进、谁能改目标、执行策略怎么接续
 
 **读法**：环节 ④⑤ 与 Runner 双向往返、⑥ 是 ④ 的左右手、⑧ 是 ③ 的旁路。⑨⑥ 是入站扩展、⑩ 是部署。⑪ 在环节 ③（command stage）之前——先看它再读 ③ 更顺；⑫ 承接 ⑪ 的 `/goal`，是跨轮的目标层。每篇都标了"流程链位置"、"源码落点"、"二开视角"，并用上一篇/下一篇咬合。

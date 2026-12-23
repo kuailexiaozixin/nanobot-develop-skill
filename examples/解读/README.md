@@ -1,6 +1,6 @@
 # nanobot 源码级解读文档集
 
-> 本目录是对 nanobot 的**源码级解读文档集**，以官方 [architecture.md](../../docs/architecture.md) 为骨架，把它的 Core Flow、Main Files、Extension Points 三组清单**逐项拆成独立专题**，并把其余深度章节（Loop vs Runner、Context Budgets、Config and Paths、Memory and Sessions、Security、Testing）融入对应篇；另设组零从整体上解读 nanobot 的设计逻辑。全部文章按一条主线咬合：**懂设计 → 懂运行时 → 看代码 → 找缝 → 做实战 → 接外部**，前一组交棒后一组。文档只写研读结论、不改项目快照；随版本变动的读数一律以当场 `git log` 与上游仓库为准，正文不写死。
+> 本目录是对 nanobot 的**源码级解读文档集**，以官方 [concepts.md](../../docs/concepts.md) 的构件地图与 [navigation.md](../../development-guide/navigation.md) 的「Code and test map」（行为 → 源码 → 测试）为依据，把运行时核心流程、静态代码领域、扩展缝**逐项拆成独立专题**，并把 Loop vs Runner、Context Budgets、Config and Paths、Memory and Sessions、Security、Testing 等深度机制融入对应篇；另设组零从整体上解读 nanobot 的设计逻辑。全部文章按一条主线咬合：**懂设计 → 懂运行时 → 看代码 → 找缝 → 做实战 → 接外部**，前一组交棒后一组。文档只写研读结论、不改项目快照；随版本变动的读数一律以当场 `git log` 与上游仓库为准，正文不写死。
 
 ## 一条主线，层层递进
 
@@ -22,7 +22,7 @@
 
 **懂设计**（为什么这么设计）：控制面六要素 + 可靠性 ↔ nanobot 源码 → [组零](00-方法论统领/README.md)
 
-**懂本体**（[architecture.md](../../docs/architecture.md) 映射）：
+**懂本体**（[concepts.md](../../docs/concepts.md) 与 [navigation.md](../../development-guide/navigation.md) 映射）：
 
 - 消息从进到出经过什么 → [组一·核心流程](01-核心流程/README.md)（Channel → Bus 入 → Loop → Runner ⇄ Provider/Tools → Bus 出 → State）
 - Runner 与 Loop 怎么分工、上下文超预算怎么办 → [领域 3 模型工具对话循环](02-代码领域/03-模型工具对话循环.md)
@@ -184,12 +184,12 @@
 ## 与项目快照的关系
 
 - 各实例快照（[Finclaw](../Finclaw/README.md)、[Nanopilot](../Nanopilot/README.md)、[ScholarPilot](../ScholarPilot/README.md)、[QuantNodes](../QuantNodes/README.md)）保留原样、纳入上游同步不入库；本解读集只引用、不改动。
-- 本体篇（组一至组三、组五）的源码落点以官方 [architecture.md](../../docs/architecture.md)、[python-sdk.md](../../docs/python-sdk.md)、[websocket.md](../../docs/websocket.md)、[webui.md](../../docs/webui.md)、[development.md](../../docs/development.md) 与本地 `test-suite/tests/` 为准，可用同名测试反向核实。
+- 本体篇（组一至组三、组五）的源码落点以官方 [concepts.md](../../docs/concepts.md)、[configuration.md](../../docs/configuration.md)、[python-sdk.md](../../docs/python-sdk.md)、[websocket.md](../../docs/websocket.md)、[webui.md](../../docs/webui.md)、[navigation.md](../../development-guide/navigation.md) 与本地 `test-suite/tests/` 为准，可用同名测试反向核实。
 - 教学归纳见[实例 6 方法论精要](04-实例解读/06-方法论精要.md)，只列实例中真实可指认的方法论。
 
 ## 编排说明
 
 - **逐项成篇**：Core Flow 各环节、Main Files 各 Area、Extension Points 各种类、各接入路线分别成篇，相关深度章节就近并入，不合并。
 - **咬合成链**：每篇标"链位置"，用链标记首尾相接；每组有 README 收口、交棒下一组。
-- **深度章节融入**：[architecture.md](../../docs/architecture.md) 的 Loop vs Runner、Context Budgets、Config and Paths、Memory and Sessions、Security、Testing 等章节，就近并入最相关的专题，不另起炉灶、避免重复。
+- **深度机制融入**：Loop vs Runner、Context Budgets、Config and Paths、Memory and Sessions、Security、Testing 等主题就近并入最相关的专题，不另起炉灶、避免重复。
 - **双向检索**：本索引提供两个入口——[按问题定位](#按问题定位)按"道→术→代码→缝→实战→外部"顺序（顺着读，知道要了解什么但不知在哪篇时用）；[按符号定位](#按符号定位倒着找符号--篇)按"符号→模块→篇"反查（倒着找，知道类名/函数名时用）。两条入口互补、同处一篇。

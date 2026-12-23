@@ -408,9 +408,9 @@ if not should_continue and normal_response:
         logger.info("Injected caller-requested continuation after final response")
 ```
 
-注意优先级：**真实用户的 follow-up 优先于目标续跑**。`drain_inputs` 先试，失败才轮到 `continuation_prompt`。用户在跟目标赛跑时，人优先。
+注意优先级：**真实用户的 follow-up 优先于目标续跑**。`agent/runner.py` 的 `_drain_session_inputs()` 先试，未取到输入才轮到 `_continuation_prompt()`。用户在跟目标赛跑时，人优先。
 
-`_internal_continuation(...)`（`agent/runner.py`，注入的 user 消息体在 ）带 `HIDDEN_HISTORY_META: {"kind": "internal_continuation"}`，它**不进入可见历史**（`session/turn_continuation.py` 的 `should_persist_user_message` 会跳过，判定依据  的 `INTERNAL_CONTINUATION_META`）——续跑消息不污染对话记录，但仍然消耗上下文预算。
+`_internal_continuation(...)`（`agent/runner.py`）注入的 user 消息体带 `HIDDEN_HISTORY_META`，其内容由 `session/history_visibility.py` 的 `internal_continuation_meta()` 生成（`kind` 为 `INTERNAL_CONTINUATION_KIND`）；它**不进入可见历史**（`session/turn_continuation.py` 的 `should_persist_user_message` 会跳过）——续跑消息不污染对话记录，但仍然消耗上下文预算。
 
 ## 八、工具面：create_goal 与 update_goal
 

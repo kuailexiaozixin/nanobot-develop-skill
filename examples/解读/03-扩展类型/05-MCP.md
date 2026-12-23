@@ -8,7 +8,7 @@
 
 ## 二、配置契约：`MCPServerConfig`（schema.py）
 
-源码比 [architecture.md § Extension Points](../../../docs/architecture.md#extension-points) 更精确——一个配置结构覆盖三种传输：
+源码比 [concepts.md § Apps, Plugins, and Skills](../../../docs/concepts.md#apps-plugins-and-skills) 与 [mcp-presets.md](../../../docs/mcp-presets.md) 的描述更精确——一个配置结构覆盖三种传输：
 
 ```python
 class MCPServerConfig(Base):
@@ -32,7 +32,7 @@ class MCPServerConfig(Base):
 
 `ToolsConfig.mcp_servers: dict[str, MCPServerConfig]`（schema.py）是配置入口。
 
-## 三、连接是应用层基础设施（[architecture.md § Extension Points](../../../docs/architecture.md#extension-points)）
+## 三、连接是应用层基础设施（[navigation.md](../../../development-guide/navigation.md) 的 MCP 行）
 
 源码实证：`_OwnedMCPConnection`（tools/mcp.py）实现 `MCPConnection` Protocol（75：active_target/icons/aclose）。Loop 的 `__init__`（[领域 2](../02-代码领域/02-轮次编排.md)）不创建 MCP 连接——组合根创建 `MCPProvider`、与 `AgentLoop` 共享 `ToolRegistry`、用前 `await connect()`、关停 `aclose()`。因此 `AgentLoop.from_config()` 要求 caller-owned ToolRegistry（见[领域 2](../02-代码领域/02-轮次编排.md)第二节）。
 

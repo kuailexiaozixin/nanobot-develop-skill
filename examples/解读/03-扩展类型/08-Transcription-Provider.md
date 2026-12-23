@@ -1,6 +1,6 @@
 # 拓展 8 · Transcription Provider：给语音输入加一个转写后端（源码级）
 
-> **拓展链位置**：Extension Points 之外的第八种可插拔后端——语音转写。**源码级**——依据官方 [development.md](../../../docs/development.md) 的 Adding a Transcription Provider 六步 + 权威安装源码 `audio/transcription_registry.py`、`providers/transcription.py`。转写走独立两层，不复用 chat provider 的 request_apis 路由。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 之外的第八种可插拔后端——语音转写。**源码级**——依据 [configuration.md](../../../docs/configuration.md) 的 Transcription Settings 与 [navigation.md](../../../development-guide/navigation.md) 的源码/测试映射，以及权威安装源码 `audio/transcription_registry.py`、`providers/transcription.py`。转写走独立两层，不复用 chat provider 的 request_apis 路由。返回[总索引](../README.md)。
 
 ## 为什么独立成两层
 

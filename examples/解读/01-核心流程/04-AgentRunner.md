@@ -86,7 +86,7 @@ while (iteration + 1 < spec.max_iterations
 
 ## 五、Context Budgets：超预算的两级降级
 
-当文件读取把请求撑超上下文预算（[architecture.md § Context Budgets](../../../docs/architecture.md#context-budgets) 专章）：
+当文件读取把请求撑超上下文预算（见[领域 15 上下文治理与预算](../02-代码领域/15-上下文治理与预算.md)）：
 1. Runner 先让 ContextGovernor **总结模型已收到的历史**；
 2. 若新读文件仍放不下，**只替换必要的未读文本结果**为"请读更小范围"的预算错误，并同样存盘供重放；
 3. 源文件、已收历史、tool call id、tool schema 都不变。
@@ -109,6 +109,6 @@ Runner 的迭代/恢复/预算逻辑是全系统最复杂的部分（`_run_core`
 
 ## 源码核对基准
 
-权威源码 `agent/runner.py`+ `test-suite/tests/agent/test_runner_*.py`；行号随版本变动，以当场源码为准。
+权威源码 `agent/runner.py`+ `test-suite/tests/agent/test_runner_*.py`；以当场源码为准。
 
 **流程链**：[流程 3 Loop](03-AgentLoop.md) → [流程 4 Runner] → [流程 5 Provider](05-Provider.md)。

@@ -14,3 +14,20 @@
 | 2026-12-18 | `nanobot-docs` | codeload | `c24d788` | 62 个文件 |
 | 2026-12-18 | `nanobot-development-guide` | cache | `c24d788` | 8 个文件 |
 | 2026-12-18 | `nanobot-test-suite` | cache | `c24d788` | 504 个文件 |
+| 2026-12-18 | `nanobot-docs` | codeload | `0b067dc` | 62 个文件 |
+| 2026-12-18 | `nanobot-development-guide` | cache | `0b067dc` | 8 个文件 |
+| 2026-12-18 | `nanobot-docs` | incremental（0 处变更） | `80ef5b0` | 62 个文件 |
+| 2026-12-18 | `nanobot-development-guide` | incremental（2 处变更） | `80ef5b0` | 8 个文件 |
+| 2026-12-18 | `nanobot-test-suite` | incremental（47 处变更） | `80ef5b0` | 505 个文件 |
+| 2026-12-18 | `nanobot-docs` | incremental（1 处变更） | `c2b1094` | 62 个文件 |
+| 2026-12-18 | `nanobot-development-guide` | incremental（0 处变更） | `c2b1094` | 8 个文件 |
+| 2026-12-18 | `nanobot-test-suite` | incremental（2 处变更） | `c2b1094` | 505 个文件 |
+| 2026-12-21 | `nanobot-docs` | codeload | `8360a44` | 55 个文件 |
+| 2026-12-21 | `nanobot-development-guide` | codeload | `8360a44` | 1 个文件 |
+| 2026-12-21 | `nanobot-test-suite` | codeload | `1d618d9` | 505 个文件 |
+| 2026-12-21 | `nanobot-docs` | codeload | `1d618d9` | 55 个文件 |
+| 2026-12-21 | `nanobot-development-guide` | codeload | `1d618d9` | 1 个文件 |
+| 2026-12-23 | `nanobot-docs` | incremental（2 处变更） | `c6bbf0c` | 55 个文件 |
+| 2026-12-23 | `nanobot-development-guide` | incremental（1 处变更） | `c6bbf0c` | 1 个文件 |
+| 2026-12-23 | `nanobot-test-suite` | incremental（22 处变更） | `c6bbf0c` | 510 个文件 |
+| 2026-12-23 | `nanobot-test-suite/conftest.py` | manual（锚点漂移核对） | `c6bbf0c` | 1 个文件 |

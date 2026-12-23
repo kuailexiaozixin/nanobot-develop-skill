@@ -4,7 +4,7 @@
 
 ## 一、官方要求的两处改动
 
-[architecture.md § Providers](../../../docs/architecture.md#providers) / [development.md § Adding an LLM Provider](../../../docs/development.md#adding-an-llm-provider) 的口径：加 `ProviderSpec` 到 `providers/registry.py` 的 `PROVIDERS`，加字段到 `config/schema.py` 的 `ProvidersConfig`；仅通用后端不够时才实现专用 adapter。
+[concepts.md § Providers and Model Presets](../../../docs/concepts.md#providers-and-model-presets) 与 [providers.md](../../../docs/providers.md) 的口径：加 `ProviderSpec` 到 `providers/registry.py` 的 `PROVIDERS`，加字段到 `config/schema.py` 的 `ProvidersConfig`；仅通用后端不够时才实现专用 adapter。
 
 ## 二、`PROVIDERS` 的顺序即优先级（registry.py）
 

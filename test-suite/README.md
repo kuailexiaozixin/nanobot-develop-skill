@@ -9,7 +9,7 @@ conftest.py 定义 pytest fixture 与 workspace 隔离；其锚点 `STALE` 表�
 
 ## 架构与依赖边界
 
-改动任何模块的 import 关系前，先看 [test_import_boundaries.py](./tests/architecture/test_import_boundaries.py)：它把允许的运行时与配置依赖写成白名单，拒绝越界的反向依赖，验证 CLI 能报告违规并接受合法的配置导入，确保核心与会话存储不在运行时加载适配器。
+改动任何模块的 import 关系前，先看 [test_import_boundaries.py](./tests/architecture/test_import_boundaries.py)：它把允许的运行时与配置依赖写成白名单，拒绝越界的反向依赖，验证 CLI 能报告违规并接受合法的配置导入，确保核心与会话存储不在运行时加载适配器。[test_documentation_links.py](./tests/architecture/test_documentation_links.py) 保护文档与导航链接：既校验仓库内相对链接与锚点可解析，也验证导航检查本身能捕获断链与坏锚点。
 
 ## 配置加载、迁移与持久化
 
@@ -49,7 +49,7 @@ runner 的构造与错误路径由 [test_runner_core.py](./tests/agent/test_runn
 
 子代理的会话行为集中由 [test_subagent_sessions.py](./tests/agent/test_subagent_sessions.py) 守护：后台运行唤醒与会话读取、等待为真时不死锁、提升后的子代理在父会话停止/删除/取消后存活、中断恢复标记活跃子代理、取消阻止僵尸执行、完成只清理后台执行进程、分叉剥离子代理任务元数据、并发门控与准入上限；任务取消的分组跟踪与清理由 [test_task_cancel.py](./tests/agent/test_task_cancel.py) 覆盖。
 
-目标与权限门：[test_goal_permission.py](./tests/agent/test_goal_permission.py) 防止消费的后台输入越权授权，[test_mid_turn_goal.py](./tests/agent/test_mid_turn_goal.py) 覆盖中途目标的权限与迭代排队，目标求值和评估器由 [test_evaluator.py](./tests/agent/test_evaluator.py) 覆盖。会话原子性与删除见 [test_session_atomic.py](./tests/agent/test_session_atomic.py)、[test_session_delete.py](./tests/agent/test_session_delete.py)，会话键冲突见 [test_session_collision.py](./tests/agent/test_session_collision.py)，收件箱控制见 [test_session_inbox_controls.py](./tests/agent/test_session_inbox_controls.py)，会话输入路由见 [test_session_inputs.py](./tests/agent/test_session_inputs.py)，句柄生命周期见 [test_session_lock_lifecycle.py](./tests/agent/test_session_lock_lifecycle.py)。
+目标与权限门：[test_goal_permission.py](./tests/agent/test_goal_permission.py) 防止消费的后台输入越权授权，[test_mid_turn_goal.py](./tests/agent/test_mid_turn_goal.py) 覆盖中途目标的权限与迭代排队。会话原子性与删除见 [test_session_atomic.py](./tests/agent/test_session_atomic.py)、[test_session_delete.py](./tests/agent/test_session_delete.py)，会话键冲突见 [test_session_collision.py](./tests/agent/test_session_collision.py)，收件箱控制见 [test_session_inbox_controls.py](./tests/agent/test_session_inbox_controls.py)，会话输入路由见 [test_session_inputs.py](./tests/agent/test_session_inputs.py)，句柄生命周期见 [test_session_lock_lifecycle.py](./tests/agent/test_session_lock_lifecycle.py)。
 
 ## Agent 核心运行时：会话、记忆与模型
 
@@ -113,7 +113,7 @@ MCP 工具链：[test_mcp_tool.py](./tests/tools/test_mcp_tool.py) 验证连接�
 
 ## 命令分发与内建命令
 
-斜杠命令的注册与分发由 [test_command_results.py](./tests/command/test_command_results.py)、[test_router_dispatchable.py](./tests/command/test_router_dispatchable.py) 守护，内建命令见 [test_builtin_dream.py](./tests/command/test_builtin_dream.py)、[test_builtin_evaluator_prompt.py](./tests/command/test_builtin_evaluator_prompt.py)，目标相关命令见 [test_cancel_goal.py](./tests/command/test_cancel_goal.py)、[test_model_command.py](./tests/command/test_model_command.py)，压缩与提示器命令见 [test_compact_command.py](./tests/command/test_compact_command.py)。
+斜杠命令的注册与分发由 [test_command_results.py](./tests/command/test_command_results.py)、[test_router_dispatchable.py](./tests/command/test_router_dispatchable.py) 守护，内建命令见 [test_builtin_dream.py](./tests/command/test_builtin_dream.py)，目标相关命令见 [test_cancel_goal.py](./tests/command/test_cancel_goal.py)、[test_model_command.py](./tests/command/test_model_command.py)，压缩与提示器命令见 [test_compact_command.py](./tests/command/test_compact_command.py)。
 
 技能列表由 [test_skill_command.py](./tests/command/test_skill_command.py) 覆盖，配对命令见 [test_pairing_command.py](./tests/command/test_pairing_command.py)，触发器命令见 [test_trigger_command.py](./tests/command/test_trigger_command.py)，用户 shell 命令见 [test_user_shell_command.py](./tests/command/test_user_shell_command.py)，停止队列反馈见 [test_stop_pending_queue.py](./tests/command/test_stop_pending_queue.py)，导入顺序见 [test_goal_imports.py](./tests/command/test_goal_imports.py)。改动命令面时一并运行。
 
@@ -155,7 +155,7 @@ CronService 的加载、校验与持久化由 [test_cron_service.py](./tests/cro
 
 ## CI 门禁与发布流程
 
-发布与 CI 正确性由 [test_ci_gate.py](./tests/scripts/test_ci_gate.py)、[test_ci_scope.py](./tests/scripts/test_ci_scope.py)、[test_ci_impact.py](./tests/scripts/test_ci_impact.py)、[test_ci_workflows.py](./tests/scripts/test_ci_workflows.py) 守护，覆盖路径分类、变更影响选择、失败闸门与工作流契约。候选与发布校验见 [test_release_plan.py](./tests/scripts/test_release_plan.py)、[test_native_acceptance_input.py](./tests/scripts/test_native_acceptance_input.py)、[test_pypi_release_trigger.py](./tests/scripts/test_pypi_release_trigger.py)、[test_pytest_timing.py](./tests/scripts/test_pytest_timing.py)。改动 CI 或发布流水线时先跑这一组。
+发布与 CI 正确性由 [test_ci_gate.py](./tests/scripts/test_ci_gate.py)、[test_ci_scope.py](./tests/scripts/test_ci_scope.py)、[test_ci_impact.py](./tests/scripts/test_ci_impact.py)、[test_ci_workflows.py](./tests/scripts/test_ci_workflows.py) 守护，覆盖路径分类、变更影响选择、失败闸门与工作流契约。[test_pytest_strict_config.py](./tests/scripts/test_pytest_strict_config.py) 锁定严格 pytest 配置（未知标记与未等待协程都会暴露），[test_tool_http_lint.py](./tests/scripts/test_tool_http_lint.py) 禁止工具模块直接引入无守卫的 HTTP 客户端并校验工具目录通过静态检查。候选与发布校验见 [test_release_plan.py](./tests/scripts/test_release_plan.py)、[test_native_acceptance_input.py](./tests/scripts/test_native_acceptance_input.py)、[test_pypi_release_trigger.py](./tests/scripts/test_pypi_release_trigger.py)、[test_pytest_timing.py](./tests/scripts/test_pytest_timing.py)。改动 CI 或发布流水线时先跑这一组。
 
 ## 应用子进程环境
 
@@ -167,7 +167,7 @@ CLI 应用的服务、工具与辅助由 [test_service.py](./tests/cli_apps/test
 
 ## 命令行交互与启动
 
-CLI 是用户第一入口：[test_cli_input.py](./tests/cli/test_cli_input.py)、[test_agent_interactive.py](./tests/cli/test_agent_interactive.py) 覆盖输入与交互，[test_commands.py](./tests/cli/test_commands.py)、[test_bot_identity.py](./tests/cli/test_bot_identity.py) 验证命令与身份，[test_channel_delivery.py](./tests/cli/test_channel_delivery.py) 检查渠道投递，[test_browser_launch.py](./tests/cli/test_browser_launch.py) 验证浏览器启动。配置诊断与错误见 [test_config_diagnostics.py](./tests/cli/test_config_diagnostics.py)。
+CLI 是用户第一入口：[test_cli_input.py](./tests/cli/test_cli_input.py)、[test_agent_interactive.py](./tests/cli/test_agent_interactive.py) 覆盖输入与交互，[test_commands.py](./tests/cli/test_commands.py)、[test_bot_identity.py](./tests/cli/test_bot_identity.py) 验证命令与身份，[test_channel_delivery.py](./tests/cli/test_channel_delivery.py) 检查渠道投递，[test_browser_launch.py](./tests/cli/test_browser_launch.py) 验证浏览器启动。配置诊断与错误见 [test_config_diagnostics.py](./tests/cli/test_config_diagnostics.py)。冷启动延迟导入由 [test_cold_start_imports.py](./tests/cli/test_cold_start_imports.py) 守护，保证版本与帮助快路径不拖入配置 schema 或 WebUI 模块；心跳任务导入由 [test_heartbeat_task_import.py](./tests/cli/test_heartbeat_task_import.py) 覆盖历史离线编辑、首份报告路由、禁用与冲突、失败重试且不阻塞 cron。
 
 桌面与目标选择是独立一面：[test_desktop_target.py](./tests/cli/test_desktop_target.py)、[test_desktop_target_entrypoints.py](./tests/cli/test_desktop_target_entrypoints.py)、[test_desktop_target_windows.py](./tests/cli/test_desktop_target_windows.py)、[test_desktop_tui.py](./tests/cli/test_desktop_tui.py) 覆盖发现、协议、Windows 管道与 TUI 隔离，[test_dock.py](./tests/cli/test_dock.py) 覆盖 Dock 图标。
 
@@ -179,13 +179,13 @@ CLI 是用户第一入口：[test_cli_input.py](./tests/cli/test_cli_input.py)�
 
 路径与消息处理：[test_abbreviate_path.py](./tests/utils/test_abbreviate_path.py) 缩写文件系统与 URL 路径，[test_helpers.py](./tests/utils/test_helpers.py) 验证消息切分的缩进、CRLF 与边界，[test_rotating_output.py](./tests/utils/test_rotating_output.py) 覆盖轮转输出的体积与 UTF-8 边界，[test_log_config.py](./tests/utils/test_log_config.py) 验证日志转义。
 
-媒体与图像：[test_image_dimensions.py](./tests/utils/test_image_dimensions.py) 记录内在尺寸并校验符号链接路径，[test_media_decode.py](./tests/utils/test_media_decode.py) 验证 data URL 解码与体积限制，[test_artifacts.py](./tests/utils/test_artifacts.py) 保证生成图片的安全保存目录与 sidecar，[test_native_file_picker.py](./tests/utils/test_native_file_picker.py) 验证原生文件对话框。
+媒体与图像：[test_media_metadata.py](./tests/utils/test_media_metadata.py) 统一记录图像与视频的内在尺寸并校验符号链接路径、布局预算与探针头开销，[test_media_decode.py](./tests/utils/test_media_decode.py) 验证 data URL 解码与体积限制，[test_artifacts.py](./tests/utils/test_artifacts.py) 保证生成图片的安全保存目录与 sidecar，[test_native_file_picker.py](./tests/utils/test_native_file_picker.py) 验证原生文件对话框。
 
 文件编辑与 Git：[test_file_edit_events.py](./tests/utils/test_file_edit_events.py) 覆盖 diff 基线恢复与预算限制，[test_gitstore.py](./tests/utils/test_gitstore.py) 验证初始化、ignore 处理与绝对暂存路径。
 
 重启与恢复：[test_restart.py](./tests/utils/test_restart.py) 验证重启通知的环境往返与过期清理，[test_length_recovery_runtime.py](./tests/utils/test_length_recovery_runtime.py) 验证长度恢复消息锚定现有尾部。
 
-其余按主题取用：token 编码与估算 [test_token_encoding.py](./tests/utils/test_token_encoding.py)、[test_token_estimation.py](./tests/utils/test_token_estimation.py)；思考标签剥离 [test_strip_think.py](./tests/utils/test_strip_think.py)；搜索用量 [test_searchusage.py](./tests/utils/test_searchusage.py)；转录 [test_webui_transcript.py](./tests/utils/test_webui_transcript.py)、[test_webui_turn_helpers.py](./tests/utils/test_webui_turn_helpers.py)；侧栏状态 [test_webui_sidebar_state.py](./tests/utils/test_webui_sidebar_state.py)；WebSocket 日志 [test_webui_websocket_logging.py](./tests/utils/test_webui_websocket_logging.py)；工作区目录与违规限流 [test_workspace_browser.py](./tests/utils/test_workspace_browser.py)、[test_workspace_violation_throttle.py](./tests/utils/test_workspace_violation_throttle.py)；WebUI 工作区 [test_webui_workspaces.py](./tests/utils/test_webui_workspaces.py)。
+其余按主题取用：token 编码与估算 [test_token_encoding.py](./tests/utils/test_token_encoding.py)、[test_token_estimation.py](./tests/utils/test_token_estimation.py)；思考标签剥离 [test_strip_think.py](./tests/utils/test_strip_think.py)、流式思考增量与正则预编译 [test_think_streaming_perf.py](./tests/utils/test_think_streaming_perf.py)；搜索用量 [test_searchusage.py](./tests/utils/test_searchusage.py)；转录 [test_webui_transcript.py](./tests/utils/test_webui_transcript.py)、[test_webui_turn_helpers.py](./tests/utils/test_webui_turn_helpers.py)；侧栏状态 [test_webui_sidebar_state.py](./tests/utils/test_webui_sidebar_state.py)；WebSocket 日志 [test_webui_websocket_logging.py](./tests/utils/test_webui_websocket_logging.py)；工作区目录与违规限流 [test_workspace_browser.py](./tests/utils/test_workspace_browser.py)、[test_workspace_violation_throttle.py](./tests/utils/test_workspace_violation_throttle.py)；WebUI 工作区 [test_webui_workspaces.py](./tests/utils/test_webui_workspaces.py)。
 
 ## WebUI：构建、会话与消息线
 
@@ -211,7 +211,7 @@ CLI 是用户第一入口：[test_cli_input.py](./tests/cli/test_cli_input.py)�
 
 子代理面板与任务由 [test_subagent_api.py](./tests/webui/test_subagent_api.py) 覆盖（隐私提升与会话列表来源、取消 mutation、父会话含多个子代理时的删除），会话搜索基准见 [benchmark_session_search.py](./tests/webui/benchmark_session_search.py)，WebSocket OAuth 回环见 [test_ws_http_oauth.py](./tests/webui/test_ws_http_oauth.py)。
 
-网关冒烟与更新计划由 [test_gateway_webui_smoke.py](./tests/webui/test_gateway_webui_smoke.py)、[test_update_plans.py](./tests/webui/test_update_plans.py) 覆盖，版本检查与点星提示见 [test_version_check.py](./tests/webui/test_version_check.py)、[test_star_prompt.py](./tests/webui/test_star_prompt.py)，渠道历史见 [test_channel_history.py](./tests/webui/test_channel_history.py)，CLI 应用目录 API 与上下文观察见 [test_cli_apps_api.py](./tests/webui/test_cli_apps_api.py)、[test_context_observer.py](./tests/webui/test_context_observer.py)。
+网关冒烟与更新计划由 [test_gateway_webui_smoke.py](./tests/webui/test_gateway_webui_smoke.py)、[test_update_plans.py](./tests/webui/test_update_plans.py) 覆盖，版本检查与点星提示见 [test_version_check.py](./tests/webui/test_version_check.py)、[test_star_prompt.py](./tests/webui/test_star_prompt.py)，渠道历史见 [test_channel_history.py](./tests/webui/test_channel_history.py)，CLI 应用目录 API 与上下文观察见 [test_cli_apps_api.py](./tests/webui/test_cli_apps_api.py)、[test_context_observer.py](./tests/webui/test_context_observer.py)。出站投递的上下文图谱与图片流清理见 [test_outbound_delivery_cleanup.py](./tests/webui/test_outbound_delivery_cleanup.py)，桌面配置与会话导入见 [test_profile_import.py](./tests/webui/test_profile_import.py)（保留回放与展示但不继承实时权限，预览与提交按代际校验）。
 
 ## 跨模块契约、安装、更新与发布
 
@@ -225,4 +225,4 @@ CLI 是用户第一入口：[test_cli_input.py](./tests/cli/test_cli_input.py)�
 
 门面与上下文：[test_nanobot_facade.py](./tests/test_nanobot_facade.py) 固化公共导出与 request context 契约，[test_context_documents.py](./tests/test_context_documents.py)、[test_context_graph.py](./tests/test_context_graph.py) 验证用户内容组装与来源图谱链接，[test_documentation_build.py](./tests/test_documentation_build.py) 检查文档随安装刷新，[test_document_parsing.py](./tests/test_document_parsing.py) 覆盖文档解析的编码与安全边界。
 
-其余按主题取用：文件工具开关 [test_file_tool_toggle.py](./tests/test_file_tool_toggle.py)、夹具隔离 [test_fixture_isolation.py](./tests/test_fixture_isolation.py)、数据访问租约 [test_data_access.py](./tests/test_data_access.py)、SDK 流式 [test_sdk_streaming.py](./tests/test_sdk_streaming.py)、工具 contextvars [test_tool_contextvars.py](./tests/test_tool_contextvars.py)、会话存储基准 [test_benchmark_session_storage.py](./tests/test_benchmark_session_storage.py)。
+其余按主题取用：文件工具开关 [test_file_tool_toggle.py](./tests/test_file_tool_toggle.py)、夹具隔离 [test_fixture_isolation.py](./tests/test_fixture_isolation.py)、数据访问租约 [test_data_access.py](./tests/test_data_access.py)、SDK 流式 [test_sdk_streaming.py](./tests/test_sdk_streaming.py)、工具 contextvars [test_tool_contextvars.py](./tests/test_tool_contextvars.py)。

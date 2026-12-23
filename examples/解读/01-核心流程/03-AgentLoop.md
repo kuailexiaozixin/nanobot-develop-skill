@@ -1,10 +1,10 @@
 # 流程 3 · AgentLoop：调度层与 7-stage 执行层（源码级主场）
 
-> **流程链位置**：Core Flow 第 3 站，面向通道的一轮（turn）编排者。**本篇是 Loop 的源码级主场**——逐行剖析权威安装源码 `agent/loop.py` 的调度层（`run()`/per-session 队列）与执行层（7-stage 流水线），给真实符号、行号、调用链；行号随版本变动，以当场源码为准。**边界**：设计动机/心法见[组零 01 Loop 工程](../00-方法论统领/01-Loop工程与收敛控制.md)，模型侧迭代循环见[流程 4 Runner](04-AgentRunner.md)，静态装配视角见[领域 2 轮次编排](../02-代码领域/02-轮次编排.md)。上游＝[流程 2 入站](02-MessageBus入站.md)。
+> **流程链位置**：Core Flow 第 3 站，面向通道的一轮（turn）编排者。**本篇是 Loop 的源码级主场**——逐行剖析权威安装源码 `agent/loop.py` 的调度层（`run()`/per-session 队列）与执行层（7-stage 流水线），给真实符号与调用链；以当场源码为准。**边界**：设计动机/心法见[组零 01 Loop 工程](../00-方法论统领/01-Loop工程与收敛控制.md)，模型侧迭代循环见[流程 4 Runner](04-AgentRunner.md)，静态装配视角见[领域 2 轮次编排](../02-代码领域/02-轮次编排.md)。上游＝[流程 2 入站](02-MessageBus入站.md)。
 
 ## 一、AgentLoop 到底负责什么（边界先行）
 
-源码类注释（`loop.py`）写得很克制——"receives / builds / calls / executes / sends"，但真正的职责边界在 [architecture.md § Agent Loop vs Agent Runner](../../../docs/architecture.md#agent-loop-vs-agent-runner) 与代码里更精确：
+源码类注释（`loop.py`）写得很克制——"receives / builds / calls / executes / sends"，但真正的职责边界在 [navigation.md](../../../development-guide/navigation.md) 的 Turn scheduling 与 Model iterations 两行与代码里更精确：
 
 - **AgentLoop `own` 面向通道的一轮**：会话/工作区选择、上下文装配、hook/进度/通道元数据接线、outbound 投递；
 - **AgentRunner `own` 面向模型的循环**（[流程 4](04-AgentRunner.md)）：provider 调用、流式、工具执行、迭代控制。
@@ -105,7 +105,7 @@ restore → compact → command → [resolve scope] → build → run → save �
 
 ### Stage 3 · command（`_dispatch_command`, loop.py）
 
-斜杠命令在此拦截；返回 `True` 表示已处理（如 `/model`、`/stop`），直接记录 `outcome="command"` 并 return——**命令不走 LLM**。这里只看到"拦截"这个动作；命令本身怎么被识别、15 个核心命令怎么注册、消息怎么被改写，见[流程 11 命令路由与斜杠指令](11-命令路由与斜杠指令.md)。`/goal` 改写后的持续目标怎么跨轮推进，见[流程 12 持续目标与 Goal 运行时](12-持续目标与Goal运行时.md)。
+斜杠命令在此拦截；返回 `True` 表示已处理（如 `/model`、`/stop`），直接记录 `outcome="command"` 并 return——**命令不走 LLM**。这里只看到"拦截"这个动作；命令本身怎么被识别、核心命令怎么注册、消息怎么被改写，见[流程 11 命令路由与斜杠指令](11-命令路由与斜杠指令.md)。`/goal` 改写后的持续目标怎么跨轮推进，见[流程 12 持续目标与 Goal 运行时](12-持续目标与Goal运行时.md)。
 
 ### Stage 4 · resolve scope（`workspace_scopes.for_turn`）
 
@@ -152,7 +152,7 @@ except (ArchiveError, ContextWindowExceededError):
 ### Stage 8 · respond（`_prepare_outbound`, loop.py）
 
 - `delivery.record_stop_reason()` 归类失败；`suppress_response`（工具已通过 message 工具发过）或 subagent 通道 → 不再回；
-- 按 USER/SYSTEM/failure 分别构造 `OutboundMessage`；`_assemble_outbound` 带 `StreamedResponseEvent`、latency metadata。
+- `_prepare_outbound`（`agent/loop.py`）委派 `agent/turn_delivery.py` 的 `failure_response`/`background_response`/`user_response` 按 failure/SYSTEM/USER 构造 `OutboundMessage`，流式回复附 `StreamedResponseEvent`、并写入 `latency_ms`。
 
 ## 五、并发、取消与恢复：Loop Engineering 的硬核
 
@@ -263,7 +263,7 @@ self._alpaca_secret_key = alpaca_secret_key
 
 这是全部修改的重心。原方法先注册通用工具（文件/shell/web/message/spawn/cron），Finclaw 在其后追加两段领域工具，用两种注册策略：
 
-**A. 无条件注册（14 个）**——依赖轻量、核心行情能力，构造即注册：
+**A. 无条件注册**——依赖轻量、核心行情能力，构造即注册：
 
 ```python
 # Financial tools
@@ -285,7 +285,7 @@ self.tools.register(DocumentsTool(workspace=self.workspace))
 
 注意 `WatchlistTool` / `DocumentsTool` 传入 `workspace=self.workspace`——工具把领域状态（`WATCHLIST.md`、研究文档）落进工作区文件，而不是内存里，这是跨会话持久化的关键。
 
-**B. try/except 降级注册（12 个）**——重依赖或可选数据源，缺依赖就静默跳过，保证少装一个库 agent 仍能启动：
+**B. try/except 降级注册**——重依赖或可选数据源，缺依赖就静默跳过，保证少装一个库 agent 仍能启动：
 
 ```python
 try:
@@ -333,6 +333,6 @@ if isinstance(content, list):
 
 - 权威源码：技能第 0 步定位到的权威安装源码，`agent/loop.py`、`agent/session_inbox.py`、`agent/hook.py`、`session/turn_continuation.py`、`agent/runner.py`。
 - 交叉验证：`test-suite/tests/agent/` 下 `test_loop_*.py`、`test_hook_composite.py`、`test_runner_hooks.py` 等。
-- 行号随安装版本变动，以当场源码为准，正文不写死具体读数。
+- 以当场源码为准，正文不写死易变读数。
 
 **流程链**：[流程 2 入站](02-MessageBus入站.md) → [流程 3 AgentLoop] → [流程 4 Runner](04-AgentRunner.md)。

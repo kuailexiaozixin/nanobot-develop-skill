@@ -4,7 +4,7 @@
 
 ## 一、官方要求
 
-导出一个 `ChannelPlugin` descriptor，把运行时与可选 setup 界面收在一个自包含包 `nanobot/channels/<channel>/`，遵循 [channel-package-guide.md § How It Works](../../../docs/channel-package-guide.md#how-it-works)。
+导出一个 `ChannelPlugin` descriptor，把运行时与可选 setup 界面收在一个自包含包 `nanobot/channels/<channel>/`，遵循 [chat-apps.md](../../../docs/chat-apps.md) 与 [navigation.md](../../../development-guide/navigation.md) 的 Chat channels and setup 行。
 
 ## 二、发现机制（registry.py）
 
@@ -32,7 +32,7 @@ def discover_plugins(enabled_names=None) -> dict[str, ChannelPlugin]:
 
 **不写新 Channel 也能对接**：Nanopilot 就是"反向利用"现成 channel——不写 `ChannelPlugin`、不动 `channels/`，只让 nanobot 启用现成的 WebSocket channel，自己在浏览器端实现协议对端（`NanobotWsClient.connect()` 连 `ws://...`，`_handleFrame()` 消费帧、`send(text)` 回发）。从 nanobot 视角它就是"通过 WebSocket 说话的 channel 用户"（[实例·扩展对接](../04-实例解读/02-扩展集成与协议对接.md)）。Finclaw 则完全没碰 channel，改动集中在工具/技能层。要接真正的新平台（如新的 IM），才需要按本节写自包含 Channel 包。
 
-## 三、包结构与单一事实源（[channel-package-guide.md § Ownership and Sources of Truth](../../../docs/channel-package-guide.md#ownership-and-sources-of-truth)）
+## 三、包结构与单一事实源（[navigation.md](../../../development-guide/navigation.md) 的 Chat channels and setup 行）
 
 ```text
 nanobot/channels/<channel>/

@@ -1,6 +1,6 @@
 # 组二 · 代码领域（Main Files 六 Area）
 
-> 本组逐一阐述官方 [architecture.md](../../../docs/architecture.md) Main Files 表列的各 Area——运行时代码按职责的静态切分。本组讲"静态代码 + 测试落点"，并把 Config/Paths、Memory/Sessions、Context Budgets、Loop vs Runner 等深度机制融入对应篇。返回[总索引](../README.md)。
+> 本组逐一阐述 nanobot 运行时代码按职责的静态切分（依据 [navigation.md](../../../development-guide/navigation.md) 的「Code and test map」与 [concepts.md](../../../docs/concepts.md) 的 Main Building Blocks）。本组讲"静态代码 + 测试落点"，并把 Config/Paths、Memory/Sessions、Context Budgets、Loop vs Runner 等深度机制融入对应篇。返回[总索引](../README.md)。
 
 承接[组一 核心流程](../01-核心流程/README.md)，六个领域与八环节一一映射：
 

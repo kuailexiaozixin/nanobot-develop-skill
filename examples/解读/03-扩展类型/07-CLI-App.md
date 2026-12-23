@@ -1,6 +1,6 @@
 # 拓展 7 · CLI App：catalog、安装器与 skills-only 插件（源码级）
 
-> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `apps/cli/{service,discovery}.py`、`agent/tools/{cli_apps,cli_apps_config}.py`、`config/schema.py`。收尾承载 [architecture.md § Testing and Verification](../../../docs/architecture.md#testing-and-verification)。返回[总索引](../README.md)。
+> **拓展链位置**：Extension Points 中的一种。**源码级**——依据权威安装源码 `apps/cli/{service,discovery}.py`、`agent/tools/{cli_apps,cli_apps_config}.py`、`config/schema.py`。收尾承载 [navigation.md](../../../development-guide/navigation.md) 的 Apps and plugins 行与测试映射。返回[总索引](../README.md)。
 
 ## 一、官方要求
 
@@ -41,7 +41,7 @@ catalog 与安装的管理中心：
 - `runtime_context_provider()`+ `_provide_runtime_context()`：把已安装列表注入运行时上下文（description 里列"Installed Settings CLI Apps"）；
 - 强调"运行用户在 Settings 显式安装或 `@app` 附加的 CLI App"——显式授权边界。
 
-## 四、收尾：Testing and Verification（[architecture.md § Testing and Verification](../../../docs/architecture.md#testing-and-verification) 末章）
+## 四、收尾：Testing and Verification（[navigation.md](../../../development-guide/navigation.md) 的 Apps and plugins 行）
 
 任何扩展改动后按改动面选最小验证：
 

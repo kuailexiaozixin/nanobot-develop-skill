@@ -48,11 +48,11 @@
 
 一条连接可多路复用多个 `chat_id`——`attach` 订阅已有会话、`new_chat` 建新会话、WebUI 侧栏就是典型用法（[websocket.md Multi-chat multiplexing](../../../docs/websocket.md#multi-chat-multiplexing)）。
 
-**二进制附件**是较新的演进：网关广告 `webui.attachments.binary.v1`，`ready` 带一个短期 `upload` capability（`path` + 不透明 token），客户端把文件字节 `POST` 到该路径，拿 `reference` 放进 WebSocket envelope 的 `media` 字段。**旧版 `media.data_url` 上传已不再接受**——这是客户端必须跟网关版本对齐的破断点。
+**二进制附件**是较新的演进：网关广告 `webui.attachments.binary.v1`，`ready` 带一个短期 `upload` capability（`path` + 不透明 token），客户端把文件字节 `POST` 到该路径，拿 `reference` 放进 WebSocket envelope 的 `media` 字段。**旧版 `media.data_url` 上传已不再接受**——这是客户端必须跟网关版本对齐的破断点。附件落盘后，`channels/websocket/attachment_store.py` 与 `webui/media_api.py` 调用 `utils/media_metadata.py` 的 `record_media_dimensions()`/`read_media_dimensions()` 记录并读取图像与视频的内在尺寸（视频探测在 `utils/video_dimensions.py` 的 `video_dimensions()`），只读文件头且受 `_MAX_PREFIX`/`_MAX_CHUNKS`/`_MAX_PIXELS` 等硬上限约束，供布局提示而不必把整个媒体读进内存。
 
 ## 六、与 Nanopilot 旧协议的对照（二开落点）
 
-Nanopilot 的 [`ServerFrame`](../../Nanopilot/src/lib/types.ts) 只认 4 个事件、`send()` 发纯文本——它停在这套完整协议的**早期子集**：没有 reasoning 事件、没有 typed envelope 多会话、没有二进制附件、没有 `request_id` 关联。
+Nanopilot 的 [`ServerFrame`](../../Nanopilot/src/lib/types.ts) 只认基础事件子集、`send()` 发纯文本——它停在这套完整协议的**早期子集**：没有 reasoning 事件、没有 typed envelope 多会话、没有二进制附件、没有 `request_id` 关联。
 
 这正是协议路线的版本敏感性所在（对应[领域 6 交付与升级](../04-实例解读/05-交付与升级.md)）：
 
