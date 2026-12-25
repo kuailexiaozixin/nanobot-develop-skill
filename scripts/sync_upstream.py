@@ -48,7 +48,7 @@ SKILL_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = SKILL_ROOT / "manifest.json"
 SYNCLOG = SKILL_ROOT / "SYNCLOG.md"
 TIMEOUT = 120
-DOWNLOAD_TIMEOUT = 900
+DOWNLOAD_TIMEOUT = 120   # 单通道上限；代理弱网下 120s 足够区分可达与挂死
 RETRIES = 3
 RETRY_SLEEP = 3
 
@@ -119,6 +119,8 @@ _REPLACE_THREAD_LOCK = threading.RLock()
 # 直接命中（11 路子技能同仓，首次同步避免重复全量下载）。目录留在系统 temp，进程结束随 temp 清理。
 _TARBALL_EXTRACT_CACHE: dict[tuple[str, str], Path] = {}
 _TARBALL_CACHE_LOCK = threading.RLock()
+# 磁盘级 tarball 解包缓存：跨进程/重试复用同 repo+sha 的已校验解压树
+TARBALL_DISK_CACHE = Path(tempfile.gettempdir()) / "nanobot-tarball-cache"
 
 
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
@@ -446,8 +448,15 @@ def _find_gh_fast() -> Path | None:
     return None
 
 
+def _proxy_env() -> bool:
+    """是否配置 HTTPS 代理（纯代理环境下 gh_fast 顶 IP 直连与 Range 分段不可用）。"""
+    return bool(os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"))
+
 def _download_via_gh_fast(gh_fast: Path, url: str, tarball: Path) -> bool:
-    """用 gh_fast.py 分段/择优IP下载到 tarball；成功且 gzip 完整返回 True。"""
+    """用 gh_fast.py 分段/择优IP下载到 tarball；成功且 gzip 完整返回 True。
+    代理环境下直接让位给 curl（实测 10MB 约 27s，避免 900s 级挂死）。"""
+    if _proxy_env():
+        return False
     try:
         r = run(
             [sys.executable, str(gh_fast), "--json", "download", url,
@@ -479,6 +488,12 @@ def download_tarball(repo: str, sha: str, expected_files: int | None = None,
         hit = _TARBALL_EXTRACT_CACHE.get(key)
     if hit is not None:
         return hit, "cache"
+    disk_slot = TARBALL_DISK_CACHE / f"{repo.replace('/', '-')}-{sha[:12]}"
+    disk_root, disk_ok = disk_slot / "root", disk_slot / ".ok"
+    if disk_ok.is_file() and disk_root.is_dir() and count_files(disk_root) > 0:
+        with _TARBALL_CACHE_LOCK:
+            _TARBALL_EXTRACT_CACHE[key] = disk_root
+        return disk_root, "disk-cache"
     channels = DOWNLOAD_CHANNELS if tree_verified is True else OFFICIAL_DOWNLOAD_CHANNELS
     cache_dir = Path(tempfile.gettempdir()) / f"nanobot-sync-cache-{os.getpid()}"
     slot = cache_dir / f"{repo.replace('/', '-')}-{sha[:12]}"
@@ -501,14 +516,18 @@ def download_tarball(repo: str, sha: str, expected_files: int | None = None,
         if used_channel != "gh_fast":
             try:
                 r = run(["curl.exe", "-sL", "-o", str(tarball), urls[channel],
-                         "-w", "%{http_code}", "--max-filesize", str(MAX_TARBALL_BYTES)],
-                        timeout=DOWNLOAD_TIMEOUT)
+                         "-w", "%{http_code}", "--connect-timeout", "20",
+                         "--max-time", str(DOWNLOAD_TIMEOUT),
+                         "--max-filesize", str(MAX_TARBALL_BYTES)],
+                        timeout=DOWNLOAD_TIMEOUT + 10)
             except (OSError, subprocess.TimeoutExpired):
                 print(f"  下载失败或超时（{DOWNLOAD_TIMEOUT}s）：{urls[channel]}")
-                tarball.unlink(missing_ok=True)
+                if tarball.exists():
+                    tarball.unlink(missing_ok=True)
                 continue
             if not (r.returncode == 0 and tarball.exists() and r.stdout.strip() == "200"):
-                tarball.unlink(missing_ok=True)
+                if tarball.exists():
+                    tarball.unlink(missing_ok=True)
                 continue
         if tarball.exists():
             try:
@@ -523,6 +542,15 @@ def download_tarball(repo: str, sha: str, expected_files: int | None = None,
                 continue
             root = _extract_tarball(tarball, slot, expected_files)
             if root is not None:
+                try:
+                    disk_slot.mkdir(parents=True, exist_ok=True)
+                    cached = disk_slot / "root"
+                    if cached.exists():
+                        shutil.rmtree(cached, ignore_errors=True)
+                    shutil.copytree(root, cached)
+                    disk_ok.write_text(f"{sha}\n{cached.name}\n", encoding="utf-8")
+                except OSError as exc:
+                    print(f"  磁盘缓存写入失败（忽略，不影响同步）：{exc}")
                 with _TARBALL_CACHE_LOCK:
                     _TARBALL_EXTRACT_CACHE[key] = root
                 return root, used_channel
@@ -723,8 +751,8 @@ def compare_changes(repo: str, old: str, new: str):
     if not isinstance(data, dict) or not isinstance(data.get("files"), list):
         return None
     files = data["files"]
-    if len(files) >= 300:          # GitHub compare 的文件清单上限，达到即视为不完整
-        return None
+    if len(files) >= 300:          # GitHub compare 的文件清单上限；改用两次 trees 做差集
+        return _compare_via_trees(repo, old, new)
     changes, seen = [], set()
     for item in files:
         if not isinstance(item, dict) or not all(k in item for k in ("filename", "status")):
@@ -765,6 +793,26 @@ def local_incomplete(src: dict) -> bool:
     if expected is None:
         return True
     return verify_local_tree(target, expected, src.get("keep", ())) is not None
+
+
+def _compare_via_trees(repo: str, old: str, new: str) -> list[dict] | None:
+    """compare 清单触顶时用 old/new 全树 blob sha 求差，构造等价变更清单。"""
+    old_tree, new_tree = index_tree(repo, old), index_tree(repo, new)
+    if old_tree is None or new_tree is None:
+        return None
+    changes: list[dict] = []
+    for path in sorted(set(old_tree) | set(new_tree)):
+        o, n = old_tree.get(path), new_tree.get(path)
+        if o is None:
+            status = "added"
+        elif n is None:
+            status = "removed"
+        elif o["sha"] != n["sha"]:
+            status = "modified"
+        else:
+            continue
+        changes.append({"filename": path, "status": status, "previous_filename": ""})
+    return changes
 
 
 def sync_incremental(src, old_sha, new_sha):

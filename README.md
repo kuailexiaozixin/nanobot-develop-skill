@@ -6,7 +6,7 @@ HKUDS [nanobot](https://github.com/HKUDS/nanobot) 的**使用与开发技能**�
 
 ## 一、安装、知识对齐与安装包获取
 
-技能执行前先把知识基线对齐到官方最新状态：漂移跟踪脚本检查 commit、结构锚点与逐 blob 指纹（`scripts/track_upstream.py`），同步脚本按台账把官方派生文档整目录替换到本地（`scripts/sync_upstream.py`），台账（`manifest.json`）是唯一事实来源，同步日志记录每次结果（`SYNCLOG.md`）。这些同步目录**刻意不入库**——用户安装技能后由 Agent 执行同步脚本自动补全，避免高熵上游内容制造无意义 diff。
+技能执行前先把知识基线对齐到官方最新状态：漂移跟踪脚本检查 commit、结构锚点与逐 blob 指纹（`scripts/track_upstream.py`），同步脚本按台账把官方派生文档整目录替换到本地（`scripts/sync_upstream.py`），台账（`manifest.json`）是唯一事实来源，同步日志记录每次结果（`SYNCLOG.md`）；代理环境下自动让位给 `curl`，同 commit 解压树经磁盘缓存跨进程复用，compare 清单触顶时以全树差集兜底。这些同步目录**刻意不入库**——用户安装技能后由 Agent 执行同步脚本自动补全，避免高熵上游内容制造无意义 diff。
 
 需要把 nanobot 装到某台机器或升级到最新 nightly 时，安装包下载脚本（`scripts/download_installer.py`）直接取包，支持列资产、指定 tag、强制重下与幂等 `--auto`；安装包放在 `installer/`（不入库），双击 `.exe` 走 Inno 安装向导。安装位置不写死，SKILL.md 第 0 步给出按注册表登记 → 默认路径 → 磁盘枚举 → 进程反查的探测顺序；运行时数据固定在 `%USERPROFILE%\.nanobot`，与安装位置无关。
 

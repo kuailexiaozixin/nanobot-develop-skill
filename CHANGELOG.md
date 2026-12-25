@@ -2,6 +2,13 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## 代理弱网同步加固与跨进程缓存
+
+- `sync_upstream.py` 的 `_download_via_gh_fast` 在检测到 `HTTPS_PROXY` 时让位给 `curl.exe`，避免纯代理环境下 `gh_fast` 顶 IP 直连挂死；`DOWNLOAD_TIMEOUT` 收敛为单通道上限，`curl` 显式设置 `--connect-timeout` 与 `--max-time`，失败仅在文件存在时清理。
+- `download_tarball` 新增 `TARBALL_DISK_CACHE` 磁盘级解包缓存（按 `repo + sha` 建目录、`.ok` 标记），跨进程重试直接复用，不再重复下载同一 tarball；进程内 `_TARBALL_EXTRACT_CACHE` 保留。
+- `compare_changes` 在 GitHub compare 清单触顶时改由 `_compare_via_trees` 对 old/new 全树 blob sha 求差，不再把截断误判为「compare 不可用」，仍由 `sync_incremental` 的 `INCR_MAX_FILES` 决定是否回退全量。
+- 配套 `github/github-access/scripts/gh_fast.py` 的 `_proxy_for` / `_open_conn` / `_try_hosts` 支持 HTTP CONNECT 隧道并跳过顶 IP 直连，代理环境下单连接下载可正常工作。
+
 ## 上游大版本对齐（docs / .agent / tests / conftest）
 
 - **官方文档与指南收缩**：上游删除 `architecture.md`、`development.md`、`channel-package-guide.md`、`update-protocol.md`、`releasing.md`、`ci.md` 等文档，`.agent/` 仅保留 `navigation.md`（Code and test map）。`SKILL.md`、`README.md` 与解读集全面改引 `concepts.md`、`providers.md`、`configuration.md`、`webui.md`、`navigation.md` 与 `test-suite/README.md`；台账结构锚点同步改指 `navigation.md` 的现行标题。

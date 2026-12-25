@@ -31,3 +31,9 @@
 | 2026-12-23 | `nanobot-development-guide` | incremental（1 处变更） | `c6bbf0c` | 1 个文件 |
 | 2026-12-23 | `nanobot-test-suite` | incremental（22 处变更） | `c6bbf0c` | 510 个文件 |
 | 2026-12-23 | `nanobot-test-suite/conftest.py` | manual（锚点漂移核对） | `c6bbf0c` | 1 个文件 |
+| 2026-12-24 | `nanobot-docs` | incremental（0 处变更） | `1891697` | 55 个文件 |
+| 2026-12-24 | `nanobot-development-guide` | incremental（0 处变更） | `1891697` | 1 个文件 |
+| 2026-12-24 | `nanobot-test-suite` | incremental（4 处变更） | `1891697` | 511 个文件 |
+| 2026-12-25 | `nanobot-development-guide` | codeload | `68951c7` | 1 个文件 |
+| 2026-12-25 | `nanobot-test-suite` | cache | `68951c7` | 314 个文件 |
+| 2026-12-25 | `nanobot-docs` | cache | `68951c7` | 55 个文件 |
