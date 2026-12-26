@@ -811,7 +811,9 @@ def _compare_via_trees(repo: str, old: str, new: str) -> list[dict] | None:
             status = "modified"
         else:
             continue
-        changes.append({"filename": path, "status": status, "previous_filename": ""})
+        if not _safe_relpath(path):
+            continue
+        changes.append({"path": path, "status": status, "previous_path": ""})
     return changes
 
 
