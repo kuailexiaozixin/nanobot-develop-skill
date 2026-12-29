@@ -2,6 +2,13 @@
 
 > 记录本技能本地自研内容的变更（解读集、SKILL.md 导航、examples 快照）。上游同步记录见 [SYNCLOG.md](./SYNCLOG.md)，不在本文件重复。
 
+## CI 构建线与安装包工具链升级
+
+- `.github/workflows/build.yml` 按 pyinstaller 技能的单一 uv 路径重构：以 `setup-uv` + `UV_PYTHON_DOWNLOADS=never` + 显式固定解释器建立 `.venv` 并校验完整副本 `python.exe`，替代全局 pip 安装；构建固定 `--distpath`/`--workpath`/`--specpath` 并在构建前清场。
+- Inno Setup 改为官方 release 直链安装 7.1.1 并校验 SHA-256，用固定候选路径加 `Test-Path` 定位 `ISCC.exe`，移除递归全盘搜索；静默进度沿用 `-qp`（6.x/7.x 均有效），编译后输出安装包 SHA-256 并写入 nightly release notes。
+- `actions/checkout`、`setup-python`、`upload-artifact`、`action-gh-release` 升级至 Node 24 兼容大版本，消除 Node 20 弃用告警；smoke 测试以 `try/finally` 强制回收进程并缩短失败等待；`README.md` 同步更新 CI 段。
+- `installer/` 中的本地安装包按新工具链重建（上游 0.5.1 主线、Inno 7.1.1 编译）。
+
 ## 代理弱网同步加固与跨进程缓存
 
 - `sync_upstream.py` 的 `_download_via_gh_fast` 在检测到 `HTTPS_PROXY` 时让位给 `curl.exe`，避免纯代理环境下 `gh_fast` 顶 IP 直连挂死；`DOWNLOAD_TIMEOUT` 收敛为单通道上限，`curl` 显式设置 `--connect-timeout` 与 `--max-time`，失败仅在文件存在时清理。
