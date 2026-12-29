@@ -36,9 +36,7 @@ jobs:
           check-latest: true
 
       - name: Setup uv
-        uses: astral-sh/setup-uv@v10
-        with:
-          enable-cache: true
+        uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install Inno Setup 7.1.1 (official installer, pinned SHA-256)
         id: iscc
