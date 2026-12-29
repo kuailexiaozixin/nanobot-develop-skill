@@ -6,8 +6,8 @@
 
 - `.github/workflows/build.yml` 按 pyinstaller 技能的单一 uv 路径重构：以 `setup-uv` + `UV_PYTHON_DOWNLOADS=never` + 显式固定解释器建立 `.venv` 并校验完整副本 `python.exe`，替代全局 pip 安装；构建固定 `--distpath`/`--workpath`/`--specpath` 并在构建前清场。
 - Inno Setup 改为官方 release 直链安装 7.1.1 并校验 SHA-256，用固定候选路径加 `Test-Path` 定位 `ISCC.exe`，移除递归全盘搜索；静默进度沿用 `-qp`（6.x/7.x 均有效），编译后输出安装包 SHA-256 并写入 nightly release notes。
-- `actions/checkout`、`setup-python`、`upload-artifact`、`action-gh-release` 升级至 Node 24 兼容大版本，消除 Node 20 弃用告警；smoke 测试以 `try/finally` 强制回收进程并缩短失败等待；`README.md` 同步更新 CI 段。
-- `installer/` 中的本地安装包按新工具链重建（上游 0.5.1 主线、Inno 7.1.1 编译）。
+- `actions/checkout`、`setup-python`、`upload-artifact`、`action-gh-release` 升级至 Node 24 兼容大版本，消除 Node 20 弃用告警；`setup-uv` 钉死精确 tag（仓库无浮动大版本 tag）；`.iss` 路径替换改为分条语句（pwsh 多行链式 `.Replace` 解析失败）；smoke 测试以 `try/finally` 强制回收进程并缩短失败等待；`README.md` 同步更新 CI 段。
+- `installer/` 中的本地安装包由 CI/Release 的 nightly 资产直接下载（`scripts/download_installer.py --force`），与 CI 输出逐字节一致。
 
 ## 代理弱网同步加固与跨进程缓存
 
