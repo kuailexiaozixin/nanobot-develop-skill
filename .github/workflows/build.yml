@@ -125,10 +125,10 @@ jobs:
           $srcDir  = (Resolve-Path 'dist/Nanobot').Path
           $outDir  = (Resolve-Path 'packaging/installer').Path
           $w2Setup = (Resolve-Path 'packaging/webview2/MicrosoftEdgeWebview2Setup.exe').Path
-          $content = (Get-Content 'packaging/nanobot.iss' -Raw -Encoding utf8)
-            .Replace('{SOURCE_DIR}', $srcDir)
-            .Replace('{OUTPUT_DIR}', $outDir)
-            .Replace('{WEBVIEW2_SETUP}', $w2Setup)
+          $content = Get-Content 'packaging/nanobot.iss' -Raw -Encoding utf8
+          $content = $content.Replace('{SOURCE_DIR}', $srcDir)
+          $content = $content.Replace('{OUTPUT_DIR}', $outDir)
+          $content = $content.Replace('{WEBVIEW2_SETUP}', $w2Setup)
           $tmp = Join-Path $env:RUNNER_TEMP 'nanobot-build.iss'
           $content | Set-Content $tmp -Encoding utf8 -NoNewline
           Copy-Item 'packaging/ChineseSimplified.isl' (Join-Path $env:RUNNER_TEMP 'ChineseSimplified.isl') -Force
