@@ -10,7 +10,7 @@ HKUDS [nanobot](https://github.com/HKUDS/nanobot) 的**使用与开发技能**�
 
 需要把 nanobot 装到某台机器或升级到最新 nightly 时，安装包下载脚本（`scripts/download_installer.py`）直接取包，支持列资产、指定 tag、强制重下与幂等 `--auto`；安装包放在 `installer/`（不入库），双击 `.exe` 走 Inno 安装向导。安装位置不写死，SKILL.md 第 0 步给出按注册表登记 → 默认路径 → 磁盘枚举 → 进程反查的探测顺序；运行时数据固定在 `%USERPROFILE%\.nanobot`，与安装位置无关。
 
-Windows 安装包由仓库内置 CI 构建：`packaging/`（PyInstaller spec + Inno 脚本 + 入口 shim）配合 `.github/workflows/build.yml`，在上游 `main` 上解 web dist → 打包 → 冒烟 → 发布 nightly 预 release；`scripts/fetch_dist.py` 从 PyPI wheel 提取 `web/dist/` 免 Bun 构建。安装版默认窗口化、无终端界面，输出落 `launch.log`，SKILL.md 记录了定位与日志约定。
+Windows 安装包由仓库内置 CI 构建：`packaging/`（PyInstaller spec + Inno 脚本 + 入口 shim）配合 `.github/workflows/build.yml`，在上游 `main` 上解 web dist → 单一 uv 隔离环境安装依赖 → PyInstaller 打包 → 裁剪与冒烟核验 → Inno Setup 7.1.1 编译（官方安装包 SHA-256 钉死、固定候选路径定位 `ISCC.exe`、输出安装包 SHA-256）→ 发布 nightly 预 release；`scripts/fetch_dist.py` 从 PyPI wheel 提取 `web/dist/` 免 Bun 构建。安装版默认窗口化、无终端界面，输出落 `launch.log`，SKILL.md 记录了定位与日志约定。
 
 ## 二、六层递进：需求分析与源码研读
 
