@@ -492,8 +492,7 @@ return {"active": False}
 | 测试文件 | 覆盖的行为 |
 |---|---|
 | `test-suite/tests/session/test_goal_state.py` | 状态读取、空目标显示、4000 字上限截断、active 判定、`explicit_goal_requested` 只读命令元数据 |
-| `test-suite/tests/agent/test_goal_permission.py` | 后台输入不能授权、撤销后需新的显式请求重新授权、异常退出时权限被清理 |
-| `test-suite/tests/agent/test_mid_turn_goal.py` | 轮中目标的输入授权与安全守卫、迭代上限下的排队与 follow-up 恢复、活跃目标的续跑历史与替换、持久化失败处理 |
+| `test-suite/tests/agent/test_mid_turn_goal.py` | 输入授权与安全守卫（`test_mid_turn_goal_input_permission_and_security_guards`，含后台输入不授权/撤销后需新显式请求/异常退出清理）、迭代上限下的排队与 follow-up 恢复、活跃目标的续跑历史与替换、持久化失败处理 |
 | `test-suite/tests/agent/test_runner_goal_continue.py` | 续跑延长预算而不重置、工具超限后的有界收尾、不自动续跑终端 provider 响应、**真实 follow-up 优先于目标**、续跑保留 transcript 检查点与 provider state |
 | `test-suite/tests/command/test_cancel_goal.py` | 取消不经模型且重连后仍生效、阻塞态不误停无关工作、取消需要当前用户请求、保存失败时目标仍可见 |
 | `test-suite/tests/webui/test_goal_state.py` | WS 载荷形状、blocked 状态为用户关注而保留、长目标在实时与重连时是同一份快照 |

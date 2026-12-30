@@ -9,6 +9,10 @@
 - `actions/checkout`、`setup-python`、`upload-artifact`、`action-gh-release` 升级至 Node 24 兼容大版本，消除 Node 20 弃用告警；`setup-uv` 钉死精确 tag（仓库无浮动大版本 tag）；`.iss` 路径替换改为分条语句（pwsh 多行链式 `.Replace` 解析失败）；smoke 测试以 `try/finally` 强制回收进程并缩短失败等待；`README.md` 同步更新 CI 段。
 - `installer/` 中的本地安装包由 CI/Release 的 nightly 资产直接下载（`scripts/download_installer.py --force`），与 CI 输出逐字节一致。
 
+## 全语料校准：失效符号与测试落点
+
+- 以安装版 `1cf27f6` 与 `test-suite/tests/` 为基准，对解读集全部文档做符号、路径、端点、锚点与测试落点审计，修正真实失效项：`AutomationTurnCoordinator` / `OUTBOUND_META_AGENT_UI` 常量、已合并的 `test_context_prompt_cache.py` / `test_context_source_hook.py` / `test_runtime_context.py` → `test_context_builder.py`、`test_llm_usage_context.py` → `test_llm_usage_store.py`、`test_goal_permission.py` → `test_mid_turn_goal.py`、`test_websocket_application_boundary.py` → `test_remote_instances.py`，以及更新子系统已拆并的 5 个测试文件映射。
+
 ## 对齐安装版 1cf27f6：手机配对源码落点与运行时准入
 
 - 依据本机安装版 `_internal/nanobot` 与上游 `HKUDS/nanobot` `1cf27f6`，把 [WebUI 篇](./examples/解读/05-接入与集成/03-WebUI浏览器工作台.md) §五与 [Web API 篇](./examples/解读/05-接入与集成/05-Web-API源码解读.md) §3.6 升级为源码级：补 `webui/mobile_pairing.py` 的 `MobileDeviceStore` / `MobilePairingHTTP`、`/api/mobile/*` 端点与 `cli/mobile.py` 命令落点，移除「待同版本安装源码」临时口径。

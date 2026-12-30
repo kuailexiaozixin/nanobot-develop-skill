@@ -36,6 +36,6 @@
 
 ## 五、测试落点
 
-`test-suite/tests/agent/test_context_source_hook.py`、`test-suite/tests/agent/test_skill*` 相关；`skill-creator` 内置技能可脚手架/校验/打包 `.skill`。
+`test-suite/tests/agent/test_context_builder.py`、`test-suite/tests/agent/test_skill*` 相关；`skill-creator` 内置技能可脚手架/校验/打包 `.skill`。
 
 **拓展链**：[拓展 5 MCP](05-MCP.md) → [拓展 6 Skill] → [拓展 7 CLI App](07-CLI-App.md)。

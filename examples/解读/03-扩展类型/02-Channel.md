@@ -53,6 +53,6 @@ nanobot/channels/<channel>/
 
 ## 五、测试落点
 
-`test-suite/tests/channels/`：`test_channel_setup.py`（descriptor 契约、enabled 默认）、`test_channel_plugins.py`、`test_channel_contracts.py`、`test_websocket_application_boundary.py`。
+`test-suite/tests/channels/`：`test_channel_setup.py`（descriptor 契约、enabled 默认）、`test_channel_plugins.py`、`test_channel_contracts.py`、`test-suite/tests/webui/test_remote_instances.py`。
 
 **拓展链**：[拓展 1 Provider](01-Provider.md) → [拓展 2 Channel] → [拓展 3 Tool](03-Tool.md)。
