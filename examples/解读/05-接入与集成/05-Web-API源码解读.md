@@ -80,6 +80,14 @@
 
 `channels/websocket/attachment_http.py` 定义 `UPLOAD_PATH = "/api/attachments"`：POST 上传，靠 `ready` 帧 `upload` 对象里的**短时 capability token**（非一次性握手 token、非 API token）鉴权；反向代理须转发 `POST /api/attachments` 及其 authorization 头，且不对其开公网 CORS。这块的协议语义官方 [websocket.md § Binary attachments](../../../docs/websocket.md#binary-attachments-webui-and-tui) 已讲，本篇只点出它是 HTTP 层的一员。
 
+### 3.6 手机配对的接口面与口径（官方文档新增）
+
+上游 [webui.md § Pair a phone](../../../docs/webui.md#pair-a-phone) 新增手机配对后，HTTP/配置面涉及三处：① 公网或反代场景的 `channels.websocket.publicWsUrl`（公开 `wss://` 地址，反代须保留 public host 并透传 `X-Forwarded-Proto: https`）；② CLI `nanobot mobile pair --host https://your-host`（`--no-wait` 或管道输出时改由 **Settings → Devices** 批准）；③ 设备授权流程 **Settings → Devices → Connect phone** 扫一次性码（5 分钟有效）、仅本人扫码才 **Allow**（45 秒或码过期即失效）、移除设备即断连需重配。配对不改变监听地址、不重启 gateway、不提供中继；可信 LAN 可直连私有 IPv4 / IPv6 唯一本地地址，但 HTTP 与 WS 明文传送凭证与对话，公网仍须按本文 §二 的鉴权与可信代理边界走 TLS。
+
+**与 §3.2 的区分**：`/api/settings/pairing`、`/api/settings/pairing/approve|deny` 属于 channel 侧配对（见[流程 1](../01-核心流程/01-Channel.md)的 `is_allowed` / 白名单）；手机配对是 **WebUI 设备授权**，二者不是同一套端点或语义。同批新增的 [webui.md § Keyboard shortcuts](../../../docs/webui.md#keyboard-shortcuts) 属纯前端交互，不新增 HTTP 端点。
+
+> **口径说明**：本小节依据 `1cf27f6` 同步的官方 `docs/webui.md`，未据此臆造 `webui/*.py` 新路由或符号；待同版本安装源码可用后再按 `dispatch_resolved` 实查端点清单。
+
 ## 四、明确排除：不是 WebUI 服务端 API
 
 源码里还有几组同名但**不属于 WebUI 服务端**的 `/api/*`，避免混淆：

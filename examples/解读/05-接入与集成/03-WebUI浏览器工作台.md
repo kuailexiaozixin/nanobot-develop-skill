@@ -31,7 +31,19 @@ WebUI 的会话模型直接映射到 WebSocket typed envelope：
 
 **共享访问与 LAN**（[webui.md Sharing Access / LAN Access](../../../docs/webui.md#sharing-access)）：WebUI 默认只绑本机；对外共享要走认证 + `allowFrom` + TLS，而不是简单改监听地址。这是"宿主把网络边界做进配置、不靠用户小心"的又一例。
 
-## 五、Apps / Skills / Automations：三大扩展面的图形入口
+## 五、快捷操作与手机配对：文档新增的两项宿主能力
+
+上游 [webui.md § Keyboard shortcuts](../../../docs/webui.md#keyboard-shortcuts) 与 [webui.md § Pair a phone](../../../docs/webui.md#pair-a-phone) 在 `1cf27f6` 同步中新增。两节分别补上「交互护栏」与「设备授权」两块，均不改变 WebSocket 线协议。
+
+**键盘快捷键**（[webui.md § Keyboard shortcuts](../../../docs/webui.md#keyboard-shortcuts)）：`?`（非输入框）、`Cmd/Ctrl+/`（输入中）或 **More → Keyboard shortcuts** 打开；`Cmd/Ctrl+K` 后输入 `>` 进入命令列表，只列当前视图可用命令，`↑`/`↓` 选择、`Enter` 执行、`Esc` 关闭。`Alt+↑/↓` 切同项目 topic，加 `Shift` 切 pane；`Cmd/Ctrl+Shift+E` 仅归档当前 topic；`F8` 聚焦最新可操作通知。当前 pane 有草稿时，切换/归档快捷键保持禁用（即使焦点移开），编辑已发消息也须先重发或取消才能通过命令列表切换——**草稿态即护栏**，与第二节的能力协商、第四节的网络边界同构，宿主把「别让用户误丢输入」做进交互而非靠提示。
+
+**手机配对**（[webui.md § Pair a phone](../../../docs/webui.md#pair-a-phone)）：配对**不改变监听地址、不重启网关、不提供中继**。可信 LAN 可直连私有 IPv4 / IPv6 唯一本地地址（如 `http://192.168.1.5:8765`，要求网关已在该地址监听；HTTP/WS 明文传送凭证与对话）；公网地址、域名或代理须走 [gateway TLS](../../../docs/websocket.md#tlsssl) 或本地 HTTPS 反代（如 Tailscale Serve），保留 public host 并为 HTTP/WS 设置 `X-Forwarded-Proto: https`，必要时把 `channels.websocket.publicWsUrl` 配成公开 `wss://` 地址。流程：**Settings → Devices → Connect phone** 扫一次性码（5 分钟内有效），仅本人刚扫码才选 **Allow**（45 秒或码过期即失效），手机即获 WebUI 全部访问（含对话与设置）；从 **Devices** 移除即断连，需重新配对。也可 `nanobot mobile pair --host https://your-host` 在终端批准；带 `--no-wait` 或管道输出时改到 **Settings → Devices** 批准。
+
+**与第四节/API 篇的边界**：手机配对是「设备授权」，不是多用户账号——WebUI 仍是单实例管理员工作台（[webui.md § Sharing Access](../../../docs/webui.md#sharing-access)）；它与 [05 Web API 篇](05-Web-API源码解读.md) §3.2 的 `/api/settings/pairing` 系列（channel 侧配对）是两回事，不可混用。
+
+> **口径说明**：本节依据 `1cf27f6` 同步的官方 `docs/webui.md` 新增章节；本技能目录不含 `webui/` 安装源码树，故不臆造对应源码符号，待拿到同版本安装源码后再补源码落点。
+
+## 六、Apps / Skills / Automations：三大扩展面的图形入口
 
 WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../docs/webui.md#apps)）：
 
@@ -41,11 +53,11 @@ WebUI 把 nanobot 的三类扩展做成可视化面板（[webui.md](../../../doc
 
 **要点**：这些面板不是新能力，而是把前几组讲的扩展点做成 GUI——WebUI 是"扩展面的呈现层"。
 
-## 六、可观测：activity / 预览 / 失败提示
+## 七、可观测：activity / 预览 / 失败提示
 
 [webui.md Activity, Previews, and Subtasks](../../../docs/webui.md#activity-previews-and-subtasks) 对应协议的观测事件：上下文用量、文件/图表预览、模型失败提示（`turn_end outcome:failed`）、委派子任务——把[组零·可靠性](../00-方法论统领/04-可靠性工程.md)的 `EventSink` 事件流渲染成人能看的界面。源码 `webui/context_observer.py`、`active_dialogue_feed.py`（后者发 `access_denied` 事件）。
 
-## 七、延伸：Web API 与改界面
+## 八、延伸：Web API 与改界面
 
 本篇定位是"WebUI 作为协议最完整的官方客户端"，聚焦它**是什么、怎么把能力串成宿主**。两个更深入的主题已独立成篇：
 
