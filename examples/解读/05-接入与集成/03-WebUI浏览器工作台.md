@@ -41,7 +41,7 @@ WebUI 的会话模型直接映射到 WebSocket typed envelope：
 
 **与第四节/API 篇的边界**：手机配对是「设备授权」，不是多用户账号——WebUI 仍是单实例管理员工作台（[webui.md § Sharing Access](../../../docs/webui.md#sharing-access)）；它与 [05 Web API 篇](05-Web-API源码解读.md) §3.2 的 `/api/settings/pairing` 系列（channel 侧配对）是两回事，不可混用。
 
-> **口径说明**：本节依据 `1cf27f6` 同步的官方 `docs/webui.md` 新增章节；本技能目录不含 `webui/` 安装源码树，故不臆造对应源码符号，待拿到同版本安装源码后再补源码落点。
+**源码落点（安装版 `1cf27f6`）**：手机配对由 `webui/mobile_pairing.py` 实现——`MobileDeviceStore`（`start_pair` / `cancel_pair` / `request_pair` / `approve_pair` / `finish_pair` / `verify_device` / `revoke_device` / `delete_device`）持久化设备与待配邀请；`_DEFAULT_PAIR_TTL_S = 300`、`_MAX_PENDING_PAIRS = 8`、`_MAX_DEVICES = 64`；邀请载荷为 `PAIRING_CODE_PREFIX = "nbmp1."` 与 `PAIRING_URI_SCHEME = "nanobot://pair"`，设备凭证走 `DEVICE_ID_HEADER` / `DEVICE_SECRET_HEADER` 两请求头。`MobilePairingHTTP` 处理 `POST /api/mobile/pair/redeem`（`_wait_for_approval` 以 0.4s 轮询长连等待批准，`_is_rate_limited` 300s 内 20 次失败限流，`http_utils.py` 的 `mobile_transport_allowed` 在非本地地址强制 HTTPS）；`webui/gateway_services.py` 将其单独分派，不走 `GatewayHTTPHandler` 的无体请求分派。CLI 侧 `cli/mobile.py` 的 `pair_mobile` / `list_devices` / `revoke_device` 对应 `nanobot mobile pair|list|revoke`（`--no-qr` 打印配对码、`--no-wait` 非交互输出、`--ttl` 60–900），用 `render_terminal_qr` 渲染终端二维码，HTTP 明文地址会先提示并需交互确认。快捷键指南与命令面板落在编译后的 `web/dist/` 前端产物，Python 侧不维护快捷键表——这与[06 改界面·外壳式二开](06-改界面-外壳式二开.md)"把 `web/dist/` 当黑盒"的口径一致。
 
 ## 六、Apps / Skills / Automations：三大扩展面的图形入口
 

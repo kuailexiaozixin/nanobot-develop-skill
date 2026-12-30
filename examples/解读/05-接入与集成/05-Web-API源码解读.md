@@ -80,13 +80,20 @@
 
 `channels/websocket/attachment_http.py` 定义 `UPLOAD_PATH = "/api/attachments"`：POST 上传，靠 `ready` 帧 `upload` 对象里的**短时 capability token**（非一次性握手 token、非 API token）鉴权；反向代理须转发 `POST /api/attachments` 及其 authorization 头，且不对其开公网 CORS。这块的协议语义官方 [websocket.md § Binary attachments](../../../docs/websocket.md#binary-attachments-webui-and-tui) 已讲，本篇只点出它是 HTTP 层的一员。
 
-### 3.6 手机配对的接口面与口径（官方文档新增）
+### 3.6 手机配对：`/api/mobile/*` 与设备鉴权（源码级）
 
-上游 [webui.md § Pair a phone](../../../docs/webui.md#pair-a-phone) 新增手机配对后，HTTP/配置面涉及三处：① 公网或反代场景的 `channels.websocket.publicWsUrl`（公开 `wss://` 地址，反代须保留 public host 并透传 `X-Forwarded-Proto: https`）；② CLI `nanobot mobile pair --host https://your-host`（`--no-wait` 或管道输出时改由 **Settings → Devices** 批准）；③ 设备授权流程 **Settings → Devices → Connect phone** 扫一次性码（5 分钟有效）、仅本人扫码才 **Allow**（45 秒或码过期即失效）、移除设备即断连需重配。配对不改变监听地址、不重启 gateway、不提供中继；可信 LAN 可直连私有 IPv4 / IPv6 唯一本地地址，但 HTTP 与 WS 明文传送凭证与对话，公网仍须按本文 §二 的鉴权与可信代理边界走 TLS。
+手机配对的 HTTP 面与 §3.2 的 settings 路由分离，源码落点 `webui/mobile_pairing.py`、`webui/gateway_services.py`、`webui/ws_http.py`：
 
-**与 §3.2 的区分**：`/api/settings/pairing`、`/api/settings/pairing/approve|deny` 属于 channel 侧配对（见[流程 1](../01-核心流程/01-Channel.md)的 `is_allowed` / 白名单）；手机配对是 **WebUI 设备授权**，二者不是同一套端点或语义。同批新增的 [webui.md § Keyboard shortcuts](../../../docs/webui.md#keyboard-shortcuts) 属纯前端交互，不新增 HTTP 端点。
+| 方法 | 路径 / 动作 | 处理 | 鉴权与约束 |
+| --- | --- | --- | --- |
+| GET | `/api/mobile/devices`（`MOBILE_DEVICES_PATH`） | `ws_http.py::_read_mobile_devices` | `check_api_token`；`snapshot()` 返回 devices/pending_pairs/can_manage/pairing_origin，非 owner 或无管理权限时 `pending_pairs` 置空 |
+| WS-mutation | `mobile_devices` → `pair_start` / `pair_approve` / `pair_cancel` / `delete` | `ws_http.py::_mutate_mobile_devices` | `is_device` 拒绝；须 `_mobile_allowed` 或 `_is_local_browser_request`；分别调 `start_pair` / `approve_pair` / `cancel_pair` / `delete_device` + `sign_out_devices` |
+| POST | `/api/mobile/pair/redeem`（`MOBILE_PAIR_REDEEM_PATH`） | `gateway_services.py` 分派给 `MobilePairingHTTP.handle` | 带 JSON body（≤ `_REDEEM_BODY_MAX_BYTES`）；`mobile_transport_allowed`（非本地强制 HTTPS）、`_is_rate_limited`（300s/20 次失败）、`_wait_for_approval` 0.4s 长轮询等待 `finish_pair`，批准后下发设备密钥 |
+| 已配对设备请求 | — | `ws_http.py` 调 `MobileDeviceStore.verify_device` | `DEVICE_ID_HEADER` (`X-Nanobot-Device-Id`) + `DEVICE_SECRET_HEADER` (`X-Nanobot-Device-Secret`) |
 
-> **口径说明**：本小节依据 `1cf27f6` 同步的官方 `docs/webui.md`，未据此臆造 `webui/*.py` 新路由或符号；待同版本安装源码可用后再按 `dispatch_resolved` 实查端点清单。
+`MobileDeviceStore` 的邀请常量：`PAIRING_CODE_PREFIX = "nbmp1."`、`PAIRING_URI_SCHEME = "nanobot://pair"`、`_DEFAULT_PAIR_TTL_S = 300`（CLI `--ttl` 60–900）、`_MAX_PENDING_PAIRS = 8`、`_MAX_DEVICES = 64`；CLI `cli/mobile.py` 的 `pair_mobile` / `list_devices` / `revoke_device`（`nanobot mobile pair|list|revoke`）复用同一 store，公网用 `channels.websocket.publicWsUrl` 配公开 `wss://` 地址并按本文 §二 走 TLS 与可信代理边界。
+
+**与 §3.2 的区分**：`/api/settings/pairing`、`/api/settings/pairing/approve|deny` 属于 channel 侧配对（见[流程 1](../01-核心流程/01-Channel.md)的 `is_allowed` / 白名单）；手机配对是 **WebUI 设备授权**，二者不是同一套端点或语义。同批新增的 [webui.md § Keyboard shortcuts](../../../docs/webui.md#keyboard-shortcuts) 属纯前端交互（`web/dist/`），不新增 HTTP 端点。
 
 ## 四、明确排除：不是 WebUI 服务端 API
 

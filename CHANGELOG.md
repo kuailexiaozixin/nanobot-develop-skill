@@ -9,6 +9,11 @@
 - `actions/checkout`、`setup-python`、`upload-artifact`、`action-gh-release` 升级至 Node 24 兼容大版本，消除 Node 20 弃用告警；`setup-uv` 钉死精确 tag（仓库无浮动大版本 tag）；`.iss` 路径替换改为分条语句（pwsh 多行链式 `.Replace` 解析失败）；smoke 测试以 `try/finally` 强制回收进程并缩短失败等待；`README.md` 同步更新 CI 段。
 - `installer/` 中的本地安装包由 CI/Release 的 nightly 资产直接下载（`scripts/download_installer.py --force`），与 CI 输出逐字节一致。
 
+## 对齐安装版 1cf27f6：手机配对源码落点与运行时准入
+
+- 依据本机安装版 `_internal/nanobot` 与上游 `HKUDS/nanobot` `1cf27f6`，把 [WebUI 篇](./examples/解读/05-接入与集成/03-WebUI浏览器工作台.md) §五与 [Web API 篇](./examples/解读/05-接入与集成/05-Web-API源码解读.md) §3.6 升级为源码级：补 `webui/mobile_pairing.py` 的 `MobileDeviceStore` / `MobilePairingHTTP`、`/api/mobile/*` 端点与 `cli/mobile.py` 命令落点，移除「待同版本安装源码」临时口径。
+- [领域 12 安装更新与迁移](./examples/解读/02-代码领域/12-安装更新与迁移.md) 新增 §十七「可选特性与运行时准入」，覆盖 `optional_features.py`、`runtime_admission.py::RuntimeAdmission` 与 `triggers/local_runner.py` 的维护期门禁接线。
+
 ## 代理弱网同步加固与跨进程缓存
 
 - `sync_upstream.py` 的 `_download_via_gh_fast` 在检测到 `HTTPS_PROXY` 时让位给 `curl.exe`，避免纯代理环境下 `gh_fast` 顶 IP 直连挂死；`DOWNLOAD_TIMEOUT` 收敛为单通道上限，`curl` 显式设置 `--connect-timeout` 与 `--max-time`，失败仅在文件存在时清理。
