@@ -9,6 +9,11 @@
 - `actions/checkout`、`setup-python`、`upload-artifact`、`action-gh-release` 升级至 Node 24 兼容大版本，消除 Node 20 弃用告警；`setup-uv` 钉死精确 tag（仓库无浮动大版本 tag）；`.iss` 路径替换改为分条语句（pwsh 多行链式 `.Replace` 解析失败）；smoke 测试以 `try/finally` 强制回收进程并缩短失败等待；`README.md` 同步更新 CI 段。
 - `installer/` 中的本地安装包由 CI/Release 的 nightly 资产直接下载（`scripts/download_installer.py --force`），与 CI 输出逐字节一致。
 
+## 语义级校准：runtime-context 与 AgentLoop 装配
+
+- [流程 3 改动 4](./examples/解读/01-核心流程/03-AgentLoop.md) 按安装版 `1cf27f6` 改写：runtime context 已从 `ContextBuilder._RUNTIME_CONTEXT_TAG` 文本前缀迁移到 `runtime_context.py` 的 `RUNTIME_CONTEXT_MESSAGE_META` 元数据与 `append_runtime_context` / `detach_runtime_context` 机制，示例代码同步更新。
+- [领域 2 轮次编排](./examples/解读/02-代码领域/02-轮次编排.md) 组件表补齐 `cron_service`、`local_trigger_store`、`runtime_event_publisher`、`execution_policy`、`_recovery_admission` 五项现行 `AgentLoop` 字段。
+
 ## 全语料校准：失效符号与测试落点
 
 - 以安装版 `1cf27f6` 与 `test-suite/tests/` 为基准，对解读集全部文档做符号、路径、端点、锚点与测试落点审计，修正真实失效项：`AutomationTurnCoordinator` / `OUTBOUND_META_AGENT_UI` 常量、已合并的 `test_context_prompt_cache.py` / `test_context_source_hook.py` / `test_runtime_context.py` → `test_context_builder.py`、`test_llm_usage_context.py` → `test_llm_usage_store.py`、`test_goal_permission.py` → `test_mid_turn_goal.py`、`test_websocket_application_boundary.py` → `test_remote_instances.py`，以及更新子系统已拆并的 5 个测试文件映射。

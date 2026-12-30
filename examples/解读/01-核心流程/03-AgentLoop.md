@@ -301,15 +301,14 @@ except ImportError:
 
 **适配要点**：领域能力以"工具"为单位注入，不改写循环本身；核心工具无条件注册、重依赖工具降级注册——这是 fork 式二开把通用骨架变成领域 agent 最省事也最安全的切口。
 
-### 改动 4 · `_save_turn()`：runtime-context 处理简化
+### 改动 4 · `_save_turn()`：runtime-context 从"文本前缀"改为"元数据挂载"
 
-这是唯一一处语义改动，且方向是**简化**。旧版对以 `ContextBuilder._RUNTIME_CONTEXT_TAG` 开头的用户消息会"剥离前缀、保留用户原文"，多模态消息里也逐块剔除 runtime 文本；Finclaw 改为整条跳过：
+安装版 `1cf27f6` 已把 runtime context 从 `ContextBuilder` 的文本前缀迁到独立模块 `runtime_context.py`：`append_runtime_context()` 把 blocks 追加进模型历史，并在消息 metadata 中写入 `RUNTIME_CONTEXT_MESSAGE_META`；`detach_runtime_context()` / `reattach_runtime_context()` 在显示历史与回放之间剥离/恢复，`RUNTIME_CONTEXT_TAG` / `RUNTIME_CONTEXT_END` 仅作包裹标记，**不再以 `ContextBuilder._RUNTIME_CONTEXT_TAG` 字符串前缀判定**。因此旧 fork 里"检测前缀并整条跳过"的写法已不对应当前基线；按现行语义，落库过滤应基于 `RUNTIME_CONTEXT_MESSAGE_META` 元数据（或调用 `detach_runtime_context()` 剥离后保留用户原文），多模态消息仍把 `data:image/` 图片占位为 `[image]`：
 
 ```python
-# 旧版：拆分前缀，保留 parts[1] 的用户文本；多模态逐块剔除 runtime 文本
-# Finclaw：
-if isinstance(content, str) and content.startswith(ContextBuilder._RUNTIME_CONTEXT_TAG):
-  continue    # 整条不落库
+# 现行基线：runtime context 由 metadata 标记，不再以文本前缀判定
+if message.get("metadata", {}).get(RUNTIME_CONTEXT_MESSAGE_META) is not None:
+  continue    # 整条不落库（或用 detach_runtime_context() 剥离后保留用户原文）
 if isinstance(content, list):
   entry["content"] = [
     {"type": "text", "text": "[image]"} if (
@@ -319,7 +318,7 @@ if isinstance(content, list):
   ]
 ```
 
-效果：带 runtime 上下文的消息不入会话历史，避免污染 transcript。
+效果：带 runtime 上下文的消息不污染 transcript，且用户原文与 runtime 元数据解耦、重放稳定（见[流程 8 状态](08-State.md)与 `runtime_context.py`）。
 
 ### 改动 5 · 两处无语义改动
 
